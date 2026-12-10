@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>GabyTube · Parents</title>
+<style>
+  /* Couleurs : un jeu clair et un jeu sombre, choisis selon le réglage du téléphone */
+  :root {
+    --fond: #faf6f0; --carte: #ffffff; --texte: #2a2420; --doux: #7a6f66; --trait: #e8dfd3;
+    --accent: #e4572e; --accent-texte: #ffffff; --ok: #2f8f5b; --alerte: #b3261e; --badge: #f3ebe0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fond: #17130f; --carte: #221c17; --texte: #f2ebe3; --doux: #a89c90; --trait: #3a3028;
+      --accent: #ff7a50; --accent-texte: #1b1410; --ok: #6fcf97; --alerte: #ff8a80; --badge: #2e261f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fond); color: var(--texte);
+         font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px 16px 64px; }
+  h1 { font-size: 1.35rem; margin: 8px 0 2px; letter-spacing: -0.01em; }
+  h2 { font-size: 1rem; margin: 24px 0 8px; }
+  .sous-titre { color: var(--doux); margin: 0 0 16px; font-size: .95rem; }
+  .carte { background: var(--carte); border: 1px solid var(--trait); border-radius: 14px; padding: 14px; }
+  button, input { font: inherit; }
+  button { cursor: pointer; border-radius: 10px; border: 1px solid var(--trait); background: var(--carte);
+           color: var(--texte); padding: 8px 12px; min-height: 40px; }
+  button.plein { background: var(--accent); color: var(--accent-texte); border-color: transparent; font-weight: 600; }
+  button.danger { color: var(--alerte); }
+  button:disabled { opacity: .5; cursor: default; }
+  input[type=text], input[type=password], input[type=url], input[type=number] {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--trait);
+    background: var(--carte); color: var(--texte); min-height: 44px; }
+  /* Onglets */
+  nav { display: flex; gap: 6px; overflow-x: auto; margin: 16px 0 12px; padding-bottom: 2px; }
+  nav button { white-space: nowrap; border-radius: 999px; }
+  nav button[aria-selected=true] { background: var(--texte); color: var(--fond); border-color: transparent; }
+  /* Une vidéo */
+  .video { display: grid; grid-template-columns: 132px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--trait); }
+  .video:first-child { border-top: 0; }
+  .video img { width: 132px; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; background: var(--badge); display: block; }
+  .video a { color: inherit; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+  .video a:hover { text-decoration: underline; }
+  .meta { color: var(--doux); font-size: .86rem; margin-top: 2px; overflow-wrap: anywhere; }
+  .badge { display: inline-block; background: var(--badge); border-radius: 999px; padding: 1px 8px; font-size: .78rem; margin-right: 4px; }
+  .badge.retiree { color: var(--alerte); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .actions button { padding: 6px 10px; min-height: 36px; font-size: .9rem; }
+  .ligne { display: flex; gap: 8px; align-items: center; }
+  .ligne > input { flex: 1; }
+  .reglage { display: grid; grid-template-columns: 1fr 96px; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--trait); }
+  .reglage:first-child { border-top: 0; }
+  .reglage small { display: block; color: var(--doux); }
+  .vide { color: var(--doux); padding: 18px 0; text-align: center; }
+  #message { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--texte); color: var(--fond);
+             padding: 10px 16px; border-radius: 999px; max-width: calc(100% - 32px); display: none; z-index: 5; }
+  .info { background: var(--badge); border-radius: 10px; padding: 10px 12px; font-size: .92rem; margin-bottom: 12px; }
+  @media (max-width: 420px) { .video { grid-template-columns: 104px 1fr; } .video img { width: 104px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>GabyTube · Parents</h1>
+  <p class="sous-titre" id="resume">Ce que Gaby peut voir, et ce qu'elle a demandé.</p>
+
+  <!-- Écran de connexion -->
+  <section id="connexion" class="carte" hidden>
+    <form id="formCode">
+      <label for="code"><strong>Code parents</strong></label>
+      <div class="ligne" style="margin-top:8px">
+        <input id="code" type="password" autocomplete="current-password" required>
+        <button class="plein" type="submit">Entrer</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Le tableau de bord (affiché une fois connecté) -->
+  <section id="tableau" hidden>
+    <div id="alerteCle" class="info" hidden>
+      La clé YouTube n'est pas encore posée : Gaby ne peut pas demander d'idées pour l'instant.
+      Colle-la dans l'onglet Réglages. En attendant, tu peux ajouter des vidéos toi-même avec leur lien.
+    </div>
+    <nav id="onglets" role="tablist"></nav>
+    <div id="contenu" class="carte"></div>
+  </section>
+</main>
+<div id="message" role="status"></div>
+
+<script>
+// =============================================================================
+//  Page parents de GabyTube
+//  Elle ne fait qu'une chose : poser des questions au serveur (/api/admin/…)
+//  avec le code parents, puis afficher la réponse.
+// =============================================================================
+
+const $ = (selecteur) => document.querySelector(selecteur);
+
+// Le code est gardé dans ce navigateur pour ne pas le retaper à chaque visite.
+// (try/catch : en navigation privée, le stockage peut être refusé.)
+let code = '';
+try { code = localStorage.getItem('gabytube_admin') || ''; } catch (e) {}
+
+let etat = null;        // dernière réponse du serveur
+let onglet = 'visibles'; // onglet affiché
+
+/** Petit fabricant d'éléments HTML. Le texte passe par textContent : un titre de
+ *  vidéo contenant du HTML ne peut donc pas s'exécuter dans la page. */
+function el(balise, proprietes, ...enfants) {
+  const e = document.createElement(balise);
+  for (const [cle, valeur] of Object.entries(proprietes || {})) {
+    if (cle === 'class') e.className = valeur;
+    else if (cle.startsWith('on')) e.addEventListener(cle.slice(2), valeur);
+    else if (valeur !== false && valeur != null) e.setAttribute(cle, valeur);
+  }
+  for (const enfant of enfants.flat()) {
+    if (enfant == null || enfant === false) continue;
+    e.append(enfant.nodeType ? enfant : document.createTextNode(String(enfant)));
+  }
+  return e;
+}
+
+/** Petit message en bas de l'écran, qui s'efface tout seul. */
+let minuteurMessage;
+function dire(texte) {
+  const m = $('#message');
+  m.textContent = texte;
+  m.style.display = 'block';
+  clearTimeout(minuteurMessage);
+  minuteurMessage = setTimeout(() => { m.style.display = 'none'; }, 3500);
+}
+
+/** Appelle le serveur. `corps` absent = lecture (GET) ; présent = action (POST). */
+async function api(chemin, corps) {
+  const reponse = await fetch('/api/admin/' + chemin, {
+    method: corps ? 'POST' : 'GET',
+    headers: { 'x-admin': code, 'content-type': 'application/json' },
+    body: corps ? JSON.stringify(corps) : undefined,
+  });
+  const donnees = await reponse.json().catch(() => ({}));
+  if (!reponse.ok) {
+    const e = new Error(donnees.message || ('Erreur ' + reponse.status));
+    e.statut = reponse.status;
+    throw e;
+  }
+  return donnees;
+}
+
+/** Lance une action, puis réaffiche la page avec l'état renvoyé par le serveur. */
+async function agir(chemin, corps, messageOk) {
+  try {
+    etat = await api(chemin, corps);
+    afficher();
+    if (messageOk) dire(messageOk);
+    return true;
+  } catch (e) {
+    if (e.statut === 401) deconnecter();
+    dire(e.message);
+    return false;
+  }
+}
+
+function deconnecter() {
+  code = '';
+  try { localStorage.removeItem('gabytube_admin'); } catch (e) {}
+  $('#tableau').hidden = true;
+  $('#connexion').hidden = false;
+}
+
+// ---------- Mise en forme ----------
+const formatDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const quand = (ms) => (ms ? formatDate.format(new Date(ms)) : '');
+function duree(s) {
+  if (!s) return '';
+  const m = Math.floor(s / 60), r = String(s % 60).padStart(2, '0');
+  return m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ':' + r;
+}
+
+// ---------- Affichage ----------
+function afficher() {
+  const visibles = etat.videos.filter((v) => v.statut === 'visible');
+  const anciennes = etat.videos.filter((v) => v.statut !== 'visible');
+
+  $('#resume').textContent = visibles.length + ' vidéo' + (visibles.length > 1 ? 's' : '') + ' visibles sur '
+    + etat.reglages.max_videos + ' · ' + etat.demandes_aujourdhui + ' demande' + (etat.demandes_aujourdhui > 1 ? 's' : '')
+    + " aujourd'hui sur " + etat.reglages.demandes_par_jour + (etat.reglages.pause ? ' · demandes en pause' : '');
+  $('#alerteCle').hidden = etat.youtube;
+
+  const titres = [
+    ['visibles', 'Visibles (' + visibles.length + ')'],
+    ['anciennes', 'Anciennes (' + anciennes.length + ')'],
+    ['demandes', 'Demandes (' + etat.demandes.length + ')'],
+    ['reglages', 'Réglages'],
+  ];
+  $('#onglets').replaceChildren(...titres.map(([id, titre]) =>
+    el('button', { role: 'tab', 'aria-selected': String(onglet === id), onclick: () => { onglet = id; afficher(); } }, titre)));
+
+  const contenu = $('#contenu');
+  if (onglet === 'visibles') contenu.replaceChildren(blocAjout(), ...listeVideos(visibles, 'Aucune vidéo pour l\'instant.'));
+  if (onglet === 'anciennes') contenu.replaceChildren(
+    el('p', { class: 'meta', style: 'margin:0 0 4px' }, 'Les vidéos que Gaby a eues dans sa liste et qui n\'y sont plus : sorties par la limite, ou retirées par toi.'),
+    ...listeVideos(anciennes, 'Rien ici pour l\'instant.'));
+  if (onglet === 'demandes') contenu.replaceChildren(...listeDemandes());
+  if (onglet === 'reglages') contenu.replaceChildren(...blocReglages());
+}
+
+/** Le champ « coller un lien YouTube » en haut de la liste. */
+function blocAjout() {
+  const champ = el('input', { type: 'url', placeholder: 'Coller un lien YouTube pour l\'ajouter', 'aria-label': 'Lien YouTube', required: true });
+  return el('form', { class: 'ligne', style: 'margin-bottom:8px', onsubmit: async (ev) => {
+    ev.preventDefault();
+    if (await agir('ajouter', { url: champ.value }, 'Vidéo ajoutée.')) champ.value = '';
+  } }, champ, el('button', { class: 'plein', type: 'submit' }, 'Ajouter'));
+}
+
+function listeVideos(videos, texteVide) {
+  if (!videos.length) return [el('div', { class: 'vide' }, texteVide)];
+  return videos.map((v) => {
+    const lien = 'https://www.youtube.com/watch?v=' + encodeURIComponent(v.id);
+    const actions = v.statut === 'visible'
+      ? [
+          el('button', { class: 'danger', onclick: () => agir('retirer', { id: v.id }, 'Vidéo retirée.') }, 'Retirer'),
+          v.chaine_id && el('button', { class: 'danger', onclick: () => {
+            if (confirm('Retirer cette vidéo et bloquer toute la chaîne « ' + v.chaine + ' » ?')) agir('retirer', { id: v.id, bloquer_chaine: true }, 'Chaîne bloquée.');
+          } }, 'Retirer + bloquer la chaîne'),
+        ]
+      : [el('button', { onclick: () => agir('remettre', { id: v.id }, 'Vidéo remise dans la liste.') }, 'Remettre dans la liste')];
+
+    return el('div', { class: 'video' },
+      el('a', { href: lien, target: '_blank', rel: 'noopener noreferrer' },
+        el('img', { src: 'https://i.ytimg.com/vi/' + encodeURIComponent(v.id) + '/mqdefault.jpg', alt: '', loading: 'lazy' })),
+      el('div', {},
+        el('a', { href: lien, target: '_blank', rel: 'noopener noreferrer' }, v.titre),
+        el('div', { class: 'meta' },
+          v.statut === 'retiree' && el('span', { class: 'badge retiree' }, 'Retirée'),
+          v.statut === 'sortie' && el('span', { class: 'badge' }, 'Sortie de la liste'),
+          v.short ? el('span', { class: 'badge' }, 'Short') : null,
+          [v.chaine, duree(v.duree)].filter(Boolean).join(' · ')),
+        el('div', { class: 'meta' }, 'Ajoutée le ' + quand(v.ajoutee_le) + (v.demande ? ' · ' + (v.origine === 'parent' ? v.demande : 'demande « ' + v.demande + ' »') : '')),
+        el('div', { class: 'meta' }, v.vues ? 'Ouverte ' + v.vues + ' fois, la dernière le ' + quand(v.vue_le) : 'Jamais ouverte'),
+        el('div', { class: 'actions' }, actions)));
+  });
+}
+
+function listeDemandes() {
+  if (!etat.demandes.length) return [el('div', { class: 'vide' }, 'Gaby n\'a encore rien demandé.')];
+  return etat.demandes.map((d) => el('div', { class: 'reglage', style: 'grid-template-columns:1fr auto' },
+    el('div', {}, el('strong', {}, d.texte), el('small', {}, quand(d.date))),
+    el('span', { class: 'badge' }, d.nb ? d.nb + ' vidéo' + (d.nb > 1 ? 's' : '') : 'rien trouvé')));
+}
+
+function blocReglages() {
+  const r = etat.reglages;
+  const champs = {};
+  const ligne = (cle, titre, aide, mini, maxi) => {
+    champs[cle] = el('input', { type: 'number', min: mini, max: maxi, value: r[cle], inputmode: 'numeric', 'aria-label': titre });
+    return el('div', { class: 'reglage' }, el('div', {}, el('strong', {}, titre), el('small', {}, aide)), champs[cle]);
+  };
+  const pause = el('input', { type: 'checkbox', style: 'width:22px;height:22px', 'aria-label': 'Mettre les demandes en pause' });
+  pause.checked = !!r.pause;
+
+  const formulaire = el('form', { onsubmit: (ev) => {
+    ev.preventDefault();
+    const envoi = { pause: pause.checked ? 1 : 0 };
+    for (const [cle, champ] of Object.entries(champs)) envoi[cle] = Number(champ.value);
+    agir('reglages', envoi, 'Réglages enregistrés.');
+  } },
+    ligne('max_videos', 'Vidéos visibles au maximum', 'Au-delà, les plus anciennes sortent de la liste.', 5, 200),
+    ligne('videos_par_demande', 'Vidéos ajoutées par demande', 'Ce qu\'apporte chaque demande d\'idées.', 1, 10),
+    ligne('demandes_par_jour', 'Demandes par jour', '0 = aucune demande possible.', 0, 50),
+    ligne('duree_max_min', 'Durée maximale (minutes)', 'Les vidéos plus longues ne sont pas proposées.', 1, 120),
+    el('div', { class: 'reglage' }, el('div', {}, el('strong', {}, 'Mettre les demandes en pause'), el('small', {}, 'Gaby garde sa liste mais ne peut plus rien ajouter.')), el('div', { style: 'text-align:right' }, pause)),
+    el('div', { class: 'actions' }, el('button', { class: 'plein', type: 'submit' }, 'Enregistrer')));
+
+  const chaines = etat.chaines_bloquees.length
+    ? etat.chaines_bloquees.map((c) => el('div', { class: 'reglage', style: 'grid-template-columns:1fr auto' },
+        el('div', {}, el('strong', {}, c.nom || c.chaine_id), el('small', {}, 'Bloquée le ' + quand(c.date))),
+        el('button', { onclick: () => agir('debloquer', { chaine_id: c.chaine_id }, 'Chaîne débloquée.') }, 'Débloquer')))
+    : [el('div', { class: 'vide' }, 'Aucune chaîne bloquée.')];
+
+  // La clé YouTube : on peut la coller ici, elle est essayée avant d'être enregistrée
+  const champCle = el('input', { type: 'password', placeholder: etat.youtube ? 'Remplacer la clé (laisser vide pour l\'effacer)' : 'Coller la clé d\'API YouTube (AIza…)', 'aria-label': 'Clé YouTube', autocomplete: 'off' });
+  const formCle = el('form', { class: 'ligne', onsubmit: async (ev) => {
+    ev.preventDefault();
+    if (!champCle.value && !confirm('Effacer la clé YouTube ? Gaby ne pourra plus demander d\'idées.')) return;
+    await agir('cle', { cle: champCle.value }, champCle.value ? 'Clé YouTube enregistrée.' : 'Clé effacée.');
+  } }, champCle, el('button', { type: 'submit' }, 'Enregistrer'));
+
+  return [
+    formulaire,
+    el('h2', {}, 'Chaînes bloquées'), ...chaines,
+    el('h2', {}, 'Recherche YouTube'),
+    el('p', { class: 'meta' }, etat.youtube ? 'Branchée : Gaby peut demander des idées.' : 'Pas encore branchée : il manque la clé d\'API YouTube.'),
+    formCle,
+    el('h2', {}, 'Appli de Gaby'),
+    el('p', { class: 'meta' }, 'Code à taper au premier lancement : ', el('strong', {}, etat.code_app || '(non réglé)')),
+    el('p', { class: 'meta' }, el('a', { href: 'https://github.com/svaug12345/GabyTube/releases/latest', target: '_blank', rel: 'noopener noreferrer', style: 'color:var(--accent)' }, 'Télécharger la dernière version de l\'appli')),
+    el('h2', {}, 'Serveur'),
+    el('p', { class: 'meta' }, 'Version ' + etat.version),
+    el('div', { class: 'actions' },
+      el('button', { onclick: () => agir('etat', undefined, 'À jour.') }, 'Actualiser'),
+      el('button', { onclick: deconnecter }, 'Se déconnecter')),
+  ];
+}
+
+// ---------- Démarrage ----------
+async function entrer() {
+  try {
+    etat = await api('etat');
+    try { localStorage.setItem('gabytube_admin', code); } catch (e) {}
+    $('#connexion').hidden = true;
+    $('#tableau').hidden = false;
+    $('#message').style.display = 'none'; // efface un éventuel « code incorrect » resté affiché
+    afficher();
+  } catch (e) {
+    deconnecter();
+    if (e.statut !== 401 || $('#code').value) dire(e.message);
+  }
+}
+
+$('#formCode').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  code = $('#code').value.trim();
+  entrer();
+});
+
+if (code) entrer(); else $('#connexion').hidden = false;
+</script>
+</body>
+</html>

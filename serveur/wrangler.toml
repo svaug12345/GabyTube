@@ -1,0 +1,17 @@
+# Configuration du serveur GabyTube pour Cloudflare (outil « wrangler »).
+name = "gabytube"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# La page parents (admin.html) est importée comme un simple texte dans index.js
+rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = true }]
+
+# La base de données D1 qui garde la liste des vidéos
+[[d1_databases]]
+binding = "DB"
+database_name = "gabytube"
+database_id = "01f81bd5-b938-424f-b59c-776f53c5168f"
+
+# Les secrets (CODE_APP, CODE_ADMIN, YOUTUBE_API_KEY) ne sont PAS ici :
+# ils se règlent dans Cloudflare (Workers → gabytube → Settings → Variables and Secrets).

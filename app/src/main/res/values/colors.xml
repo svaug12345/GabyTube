@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Palette GabyTube : corail (bricolage, colle, carton) sur fond crème -->
+    <color name="corail">#E4572E</color>
+    <color name="corail_fonce">#B8401D</color>
+    <color name="corail_clair">#FFE2D6</color>
+    <color name="soleil">#FFD166</color>
+    <color name="creme">#FAF6F0</color>
+    <color name="encre">#2A2420</color>
+    <color name="encre_douce">#7A6F66</color>
+    <color name="carte">#FFFFFF</color>
+    <color name="trait">#E8DFD3</color>
+    <color name="blanc">#FFFFFF</color>
+    <color name="noir">#000000</color>
+    <color name="voile_sombre">#99000000</color>
+    <color name="badge_sombre">#CC000000</color>
+</resources>

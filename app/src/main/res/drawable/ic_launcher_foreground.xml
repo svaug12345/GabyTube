@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dessin de l'icône : un triangle « lecture » blanc aux coins arrondis et deux étincelles (le côté bricolage).
+     Tout tient dans le rond central de 66 unités, la zone qu'Android garantit de ne jamais rogner. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineJoin="round"
+        android:strokeWidth="6"
+        android:pathData="M45,41L45,69L69,55Z" />
+    <path
+        android:fillColor="#FFD166"
+        android:pathData="M72,30l2,5 5,2 -5,2 -2,5 -2,-5 -5,-2 5,-2z" />
+    <path
+        android:fillColor="#FFD166"
+        android:pathData="M36,66l1.5,3.5 3.5,1.5 -3.5,1.5 -1.5,3.5 -1.5,-3.5 -3.5,-1.5 3.5,-1.5z" />
+</vector>

@@ -1,0 +1,34 @@
+# GabyTube — notes pour reprendre le projet
+
+Appli Android (Kotlin, vues XML) pour Gaby, 11 ans : une liste fermée de vidéos/Shorts YouTube de bricolage.
+Propriétaire : Sébastien (svaug12345). Tout est en français : code, commentaires, textes.
+
+## Règles de travail
+- Code **bien commenté en français**, avec des explications (Sébastien apprend en lisant).
+- **Augmenter `versionCode` et `versionName`** dans `app/build.gradle.kts` à chaque modification de l'appli.
+  Le workflow « Appli Android » publie alors la release `vX.Y.Z` avec l'APK ; l'appli compare `versionName`
+  avec le tag de la dernière release pour proposer la mise à jour.
+- Ne jamais écrire les codes d'accès ni la clé YouTube dans le dépôt (il est public).
+
+## Architecture
+- `app/` : `MainActivity` (grille + demande d'idées), `PlayerActivity` (lecteur verrouillé : `YouTubePlayerView`
+  de la bibliothèque android-youtube-player 13.1.0 sous un « voile » qui attrape tous les touchers, commandes maison),
+  `Serveur.kt` (appels HTTP), `MisesAJour.kt` (release GitHub → téléchargement → installateur).
+- `serveur/` : Cloudflare Worker `gabytube` (`src/index.js` + page parents `src/admin.html`) et base D1 `gabytube`
+  (id `01f81bd5-b938-424f-b59c-776f53c5168f`). En ligne sur https://gabytube.sebastien-vaug.workers.dev
+  (`/api/sante` pour vérifier, `/admin` pour la page parents).
+- Secrets du Worker : `CODE_APP`, `CODE_ADMIN` (bindings secret_text). La clé YouTube est posée depuis la page
+  parents et rangée dans la table D1 `secrets` (ou secret `YOUTUBE_API_KEY` s'il existe).
+
+## Tester
+- Serveur : `cd serveur && npm install && npm test` (wrangler dev local + faux YouTube `tests/faux-youtube.mjs`).
+  `GABYTUBE_SCRIPT=dist/worker.min.js npm test` teste un fichier déjà assemblé.
+- Appli : pas de SDK Android en local dans les sessions cloud → la compilation se vérifie dans GitHub Actions.
+
+## Mettre le serveur en ligne
+- Voie normale : secrets `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` dans le dépôt → le workflow « Serveur »
+  fait `wrangler deploy` (les secrets du Worker sont conservés). Tant qu'ils n'existent pas, l'étape est sautée.
+- Sans ces secrets (cas de la v0.1.0) : assembler avec esbuild (`--bundle --format=esm --minify --loader:.html=text`)
+  et envoyer par l'API Cloudflare `PUT /accounts/{id}/workers/scripts/gabytube` (multipart : metadata + worker.js),
+  en redéclarant les bindings (`DB` en d1, et `keep_bindings: ["secret_text"]` pour garder les codes).
+- Penser à aligner `VERSION` dans `serveur/src/index.js` et `version` dans `serveur/package.json`.

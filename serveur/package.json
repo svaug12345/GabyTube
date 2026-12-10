@@ -1,0 +1,14 @@
+{
+  "name": "gabytube-serveur",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Serveur de GabyTube (Cloudflare Worker + base D1)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node tests/test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tous les textes de l'appli. Les %1$s et %1$d sont remplacés par le code (une version, un nombre…). -->
+<resources>
+    <string name="app_name">GabyTube</string>
+
+    <!-- Écran principal -->
+    <string name="a_propos_bouton">À propos et mises à jour</string>
+    <string name="filtre_tout">Tout</string>
+    <string name="filtre_videos">Vidéos</string>
+    <string name="filtre_shorts">Shorts</string>
+    <string name="liste_vide">Pas encore de vidéos.\nÉcris en bas ce que tu as envie de fabriquer !</string>
+    <string name="filtre_vide">Rien dans cette catégorie pour l\'instant.</string>
+    <string name="nouveau">Nouveau</string>
+    <string name="short_badge">Short</string>
+
+    <!-- Demande d\'idées -->
+    <string name="envie_indice">J\'ai envie de fabriquer…</string>
+    <string name="idees">Idées</string>
+    <string name="surprise">Surprends-moi</string>
+    <string name="ecris_une_envie">Écris d\'abord ce que tu as envie de fabriquer.</string>
+    <string name="recherche_en_cours">Je cherche des idées…</string>
+    <string name="demandes_en_pause">Les nouvelles idées sont en pause.</string>
+    <string name="plus_de_demandes">Plus de demandes pour aujourd\'hui. À demain !</string>
+    <plurals name="demandes_restantes">
+        <item quantity="one">Encore %1$d demande aujourd\'hui</item>
+        <item quantity="other">Encore %1$d demandes aujourd\'hui</item>
+    </plurals>
+
+    <!-- Code d\'accès -->
+    <string name="bienvenue">Bienvenue sur GabyTube</string>
+    <string name="code_demande">Demande le code d\'accès à papa ou maman.</string>
+    <string name="code_refuse">Ce code n\'est pas le bon. Demande-le à papa ou maman.</string>
+    <string name="code_acces">Code d\'accès</string>
+    <string name="code_mal_forme">Le code contient des lettres, des chiffres et des tirets.</string>
+    <string name="valider">Valider</string>
+
+    <!-- À propos et mises à jour -->
+    <string name="a_propos">Version %1$s\n\nTes vidéos de bricolage, rien que pour toi.</string>
+    <string name="fermer">Fermer</string>
+    <string name="changer_code">Changer le code</string>
+    <string name="verifier_maj">Mises à jour</string>
+    <string name="maj_verification">Je regarde s\'il y a une mise à jour…</string>
+    <string name="maj_disponible">Nouvelle version %1$s — touche ici pour l\'installer</string>
+    <string name="maj_a_jour">Tu as déjà la dernière version (%1$s).</string>
+    <string name="maj_impossible">Impossible de vérifier pour le moment. Réessaie plus tard.</string>
+    <string name="maj_titre">Version %1$s disponible</string>
+    <string name="maj_message">Tu as la version %1$s. Installer la nouvelle maintenant ?</string>
+    <string name="maj_telechargement">Téléchargement de la version %1$s…</string>
+    <string name="maj_echec">La mise à jour n\'a pas pu être téléchargée. Réessaie plus tard.</string>
+    <string name="installer">Installer</string>
+    <string name="plus_tard">Plus tard</string>
+
+    <!-- Erreurs -->
+    <string name="pas_de_connexion">Pas de connexion. Vérifie Internet et réessaie.</string>
+    <string name="erreur_inconnue">Quelque chose s\'est mal passé. Réessaie.</string>
+
+    <!-- Lecteur -->
+    <string name="retour">Retour à mes vidéos</string>
+    <string name="lecture">Lecture</string>
+    <string name="pause">Pause</string>
+    <string name="revoir">Revoir</string>
+    <string name="moins_10">−10 s</string>
+    <string name="plus_10">+10 s</string>
+    <string name="tourner_ecran">Tourner l\'écran</string>
+    <string name="video_illisible">Cette vidéo ne peut pas être lue ici.</string>
+    <string name="video_erreur">La vidéo n\'a pas pu démarrer. Reviens en arrière et réessaie.</string>
+    <string name="video_retiree">Cette vidéo n\'est plus dans ta liste.</string>
+</resources>

@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le lecteur. L'ordre des vues compte : chaque vue est dessinée PAR-DESSUS la précédente.
+     1. le lecteur YouTube   2. le voile qui attrape les doigts   3. l'affiche   4. nos commandes -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/racine"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/noir">
+
+    <!-- 1. Le lecteur YouTube. On le démarre nous-mêmes dans le code (enableAutomaticInitialization=false). -->
+    <com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
+        android:id="@+id/lecteur"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:descendantFocusability="blocksDescendants"
+        android:focusable="false"
+        android:importantForAccessibility="noHideDescendants"
+        app:enableAutomaticInitialization="false" />
+
+    <!-- 2. Le voile : invisible, il couvre toute la vidéo et reçoit tous les touchers.
+         C'est LUI qui empêche de cliquer sur le logo YouTube ou sur une vidéo suggérée. -->
+    <View
+        android:id="@+id/voile"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="true"
+        android:focusable="true"
+        android:importantForAccessibility="no" />
+
+    <!-- 3. L'affiche de la vidéo : visible avant le démarrage et à la fin (elle cache les suggestions de fin) -->
+    <ImageView
+        android:id="@+id/affiche"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/noir"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter" />
+
+    <!-- 4. Nos commandes -->
+    <View
+        android:id="@+id/fondCommandes"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/voile_sombre" />
+
+    <ProgressBar
+        android:id="@+id/chargement"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="center"
+        android:indeterminateTint="@color/blanc" />
+
+    <TextView
+        android:id="@+id/messageErreur"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:padding="32dp"
+        android:textColor="@color/blanc"
+        android:textSize="18sp"
+        android:visibility="gone" />
+
+    <ImageButton
+        android:id="@+id/btnCentre"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
+        android:layout_gravity="center"
+        android:background="@drawable/fond_rond"
+        android:contentDescription="@string/lecture"
+        android:padding="20dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_lecture"
+        android:visibility="gone" />
+
+    <!-- Barre du haut : retour + titre -->
+    <LinearLayout
+        android:id="@+id/barreHaut"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/btnRetour"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/retour"
+            android:padding="14dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_retour" />
+
+        <TextView
+            android:id="@+id/titre"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:paddingEnd="16dp"
+            android:textColor="@color/blanc"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Barre du bas : (bouton de fin) puis −10 s, temps, curseur, durée, +10 s, tourner l'écran -->
+    <LinearLayout
+        android:id="@+id/barreBas"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnFin"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="12dp"
+            android:text="@string/retour"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="8dp"
+            android:paddingBottom="8dp">
+
+            <TextView
+                android:id="@+id/btnMoins10"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingHorizontal="10dp"
+                android:text="@string/moins_10"
+                android:textColor="@color/blanc"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tempsEcoule"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0:00"
+                android:textColor="@color/blanc"
+                android:textSize="12sp" />
+
+            <SeekBar
+                android:id="@+id/curseur"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:progressTint="@color/corail"
+                android:thumbTint="@color/corail" />
+
+            <TextView
+                android:id="@+id/tempsTotal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0:00"
+                android:textColor="@color/blanc"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/btnPlus10"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingHorizontal="10dp"
+                android:text="@string/plus_10"
+                android:textColor="@color/blanc"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btnEcran"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/tourner_ecran"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_plein_ecran" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

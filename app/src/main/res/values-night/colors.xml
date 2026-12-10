@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Les mêmes noms, version « thème sombre » du téléphone -->
+    <color name="corail">#FF7A50</color>
+    <color name="corail_fonce">#FFB59E</color>
+    <color name="corail_clair">#5A2415</color>
+    <color name="creme">#17130F</color>
+    <color name="encre">#F2EBE3</color>
+    <color name="encre_douce">#A89C90</color>
+    <color name="carte">#221C17</color>
+    <color name="trait">#3A3028</color>
+</resources>

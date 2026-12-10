@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le seul dossier que l'appli accepte de prêter : cache/maj (l'APK d'une mise à jour) -->
+<paths>
+    <cache-path name="maj" path="maj/" />
+</paths>
