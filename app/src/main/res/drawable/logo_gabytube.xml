@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo de l'en-tête : le même dessin que l'icône, en teal, recadré au plus près -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="36dp"
+    android:viewportWidth="56"
+    android:viewportHeight="56">
+    <group android:translateX="-30" android:translateY="-24">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF3CC2B8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="8"
+        android:pathData="M43,37C41,48 42,60 45,71C54,67 63,61 72,54C64,49 56,44 50,40" />
+    <path
+        android:fillColor="#FFE6F1F1"
+        android:pathData="M73,28l2.2,5.8 5.8,2.2 -5.8,2.2 -2.2,5.8 -2.2,-5.8 -5.8,-2.2 5.8,-2.2z" />
+    </group>
+</vector>

@@ -2,6 +2,7 @@ package com.svaug.gabytube
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -23,7 +24,10 @@ fun formatDuree(secondes: Int): String =
  * ListAdapter + DiffUtil : quand la liste change, seules les cases concernées
  * sont redessinées (et animées), pas toute la grille.
  */
-class VideoAdapter(private val auClic: (Video) -> Unit) : ListAdapter<Ligne, VideoAdapter.Case>(DIFFERENCES) {
+class VideoAdapter(
+    private val auClic: (Video) -> Unit,    // Gaby touche la vidéo
+    private val auCoeur: (Video) -> Unit,   // Gaby touche le cœur
+) : ListAdapter<Ligne, VideoAdapter.Case>(DIFFERENCES) {
 
     class Case(val b: ItemVideoBinding) : RecyclerView.ViewHolder(b.root)
 
@@ -42,6 +46,12 @@ class VideoAdapter(private val auClic: (Video) -> Unit) : ListAdapter<Ligne, Vid
             badgeNouveau.isVisible = ligne.nouvelle
             miniature.load(video.miniature) { crossfade(true) }
             root.setOnClickListener { auClic(video) }
+
+            // Le cœur : plein et teal si la vidéo est aimée, vide et gris sinon
+            coeur.setImageResource(if (video.aime) R.drawable.ic_coeur_plein else R.drawable.ic_coeur)
+            coeur.setColorFilter(ContextCompat.getColor(root.context, if (video.aime) R.color.teal else R.color.encre_douce))
+            coeur.contentDescription = root.context.getString(if (video.aime) R.string.ne_plus_aimer else R.string.aimer)
+            coeur.setOnClickListener { auCoeur(video) }
         }
     }
 

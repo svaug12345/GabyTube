@@ -8,6 +8,8 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.graphics.Color
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -35,13 +37,14 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var b: ActivityMainBinding
     private val reglages by lazy { getSharedPreferences("gabytube", Context.MODE_PRIVATE) }
-    private val adaptateur = VideoAdapter { ouvrir(it) }
+    private val adaptateur = VideoAdapter(auClic = { ouvrir(it) }, auCoeur = { basculerCoeur(it) })
 
     private var toutes: List<Video> = emptyList()   // la liste complète reçue du serveur
     private var reste = 0                           // demandes encore possibles aujourd'hui
     private var enPause = false                     // demandes mises en pause par un parent
     private var occupe = false                      // une demande d'idées est en cours
     private var dernierChargement = 0L
+    private var retourDuLecteur = false             // true quand on revient du lecteur (un cœur a pu y changer)
     private var nouvelleVersion: MisesAJour.Publication? = null
     private var dialogueCode: AlertDialog? = null
 
@@ -57,7 +60,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()   // l'appli dessine jusqu'aux bords de l'écran (obligatoire sur Android 15+)
+        // L'appli dessine jusqu'aux bords de l'écran (obligatoire sur Android 15+).
+        // « dark » : notre fond est sombre, donc les icônes de la barre d'état doivent être claires.
+        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
 
@@ -96,9 +101,12 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         // Au retour dans l'appli : on redessine (étiquettes « Nouveau ») et, si la liste
-        // date de plus d'une minute, on la relit (un parent a pu retirer une vidéo).
+        // date de plus d'une minute ou si on revient du lecteur, on la relit
+        // (un parent a pu retirer une vidéo, Gaby a pu mettre un cœur dans le lecteur).
         afficher()
-        if (code.isNotEmpty() && dernierChargement > 0 && System.currentTimeMillis() - dernierChargement > 60_000) charger()
+        val ancienne = System.currentTimeMillis() - dernierChargement > 60_000
+        if (code.isNotEmpty() && dernierChargement > 0 && (ancienne || retourDuLecteur)) charger()
+        retourDuLecteur = false
     }
 
     // ------------------------------------------------------------------ la liste
@@ -128,11 +136,12 @@ class MainActivity : AppCompatActivity() {
         majZoneDemande()
     }
 
-    /** Dessine la grille selon le filtre choisi (Tout / Vidéos / Shorts). */
+    /** Dessine la grille selon le filtre choisi (Tout / Vidéos / Shorts / J'aime). */
     private fun afficher(remonter: Boolean = false) {
         val visibles = when (b.filtres.checkedChipId) {
             R.id.chipVideos -> toutes.filter { !it.short }
             R.id.chipShorts -> toutes.filter { it.short }
+            R.id.chipAimees -> toutes.filter { it.aime }
             else -> toutes
         }
         val dejaOuvertes = ouvertes
@@ -140,7 +149,13 @@ class MainActivity : AppCompatActivity() {
             if (remonter) b.liste.scrollToPosition(0)   // les nouvelles vidéos sont en haut
         }
         b.vide.isVisible = visibles.isEmpty() && dernierChargement > 0
-        b.vide.setText(if (toutes.isEmpty()) R.string.liste_vide else R.string.filtre_vide)
+        b.vide.setText(
+            when {
+                toutes.isEmpty() -> R.string.liste_vide
+                b.filtres.checkedChipId == R.id.chipAimees -> R.string.aimees_vide
+                else -> R.string.filtre_vide
+            }
+        )
     }
 
     /** Gaby touche une vidéo : on la note comme ouverte et on lance le lecteur. */
@@ -151,7 +166,31 @@ class MainActivity : AppCompatActivity() {
                 .putExtra(PlayerActivity.EXTRA_ID, video.id)
                 .putExtra(PlayerActivity.EXTRA_TITRE, video.titre)
                 .putExtra(PlayerActivity.EXTRA_SHORT, video.short)
+                .putExtra(PlayerActivity.EXTRA_AIME, video.aime)
         )
+        retourDuLecteur = true
+    }
+
+    /**
+     * Gaby touche un cœur. On change l'affichage tout de suite (c'est plus agréable),
+     * puis on prévient le serveur ; s'il refuse (trop de « J'aime », pas de réseau…), on revient en arrière.
+     */
+    private fun basculerCoeur(video: Video) {
+        val voulu = !video.aime
+        marquerCoeur(video.id, voulu)
+        lifecycleScope.launch {
+            val resultat = withContext(Dispatchers.IO) { runCatching { Serveur.aimer(code, video.id, voulu) } }
+            resultat.onFailure {
+                marquerCoeur(video.id, !voulu)
+                expliquer(it)
+            }
+        }
+    }
+
+    /** Change le cœur d'une vidéo dans la liste gardée en mémoire, puis redessine. */
+    private fun marquerCoeur(id: String, aime: Boolean) {
+        toutes = toutes.map { if (it.id == id) it.copy(aime = aime) else it }
+        afficher()
     }
 
     // ------------------------------------------------------------------ les demandes d'idées

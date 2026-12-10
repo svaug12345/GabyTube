@@ -1,20 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Thème général : Material 3, clair ou sombre selon le téléphone, sans barre de titre -->
-    <style name="Theme.GabyTube" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/corail</item>
-        <item name="colorOnPrimary">@color/blanc</item>
-        <item name="colorPrimaryContainer">@color/corail_clair</item>
+    <!-- Thème général : Material 3 sombre aux couleurs de la charte SV, sans barre de titre -->
+    <style name="Theme.GabyTube" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/teal</item>
+        <item name="colorOnPrimary">@color/sur_teal</item>
+        <item name="colorPrimaryContainer">@color/teal_doux</item>
         <item name="colorOnPrimaryContainer">@color/encre</item>
-        <item name="colorSecondary">@color/corail</item>
-        <item name="colorSecondaryContainer">@color/corail_clair</item>
+        <item name="colorSecondary">@color/teal</item>
+        <item name="colorOnSecondary">@color/sur_teal</item>
+        <item name="colorSecondaryContainer">@color/teal_doux</item>
         <item name="colorOnSecondaryContainer">@color/encre</item>
-        <item name="colorSurface">@color/creme</item>
+        <item name="colorSurface">@color/fond</item>
+        <item name="colorSurfaceContainerHigh">@color/carte</item>
         <item name="colorOnSurface">@color/encre</item>
         <item name="colorOnSurfaceVariant">@color/encre_douce</item>
         <item name="colorOutline">@color/trait</item>
-        <item name="android:colorBackground">@color/creme</item>
-        <item name="android:windowBackground">@color/creme</item>
+        <item name="android:colorBackground">@color/fond</item>
+        <item name="android:windowBackground">@color/fond</item>
     </style>
 
     <!-- Thème du lecteur : fond noir, et la vidéo peut passer sous l'encoche de l'écran -->

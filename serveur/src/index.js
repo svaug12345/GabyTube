@@ -23,7 +23,7 @@
 
 import PAGE_ADMIN from './admin.html';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 
 // Réglages par défaut (modifiables ensuite depuis la page parents)
 const REGLAGES_DEFAUT = {
@@ -31,6 +31,7 @@ const REGLAGES_DEFAUT = {
   videos_par_demande: 4,   // combien de vidéos ajoute une demande d'idées
   demandes_par_jour: 5,    // combien de demandes Gaby peut faire par jour
   duree_max_min: 20,       // on écarte les vidéos plus longues (en minutes)
+  max_coeurs: 20,          // combien de vidéos Gaby peut garder en « J'aime » (elles ne sortent pas de la liste)
   pause: 0,                // 1 = les nouvelles demandes sont bloquées
 };
 
@@ -40,6 +41,7 @@ const BORNES = {
   videos_par_demande: [1, 10],
   demandes_par_jour: [0, 50],
   duree_max_min: [1, 120],
+  max_coeurs: [0, 100],
   pause: [0, 1],
 };
 
@@ -142,6 +144,8 @@ const SCHEMA = [
    )`,
   `CREATE TABLE IF NOT EXISTS reglages (cle TEXT PRIMARY KEY, valeur TEXT)`,
   `CREATE TABLE IF NOT EXISTS chaines_bloquees (chaine_id TEXT PRIMARY KEY, nom TEXT, date INTEGER)`,
+  // les « J'aime » de Gaby : une ligne par vidéo aimée
+  `CREATE TABLE IF NOT EXISTS coeurs (id TEXT PRIMARY KEY, date INTEGER)`,
   // table à part pour ce qui ne doit jamais être renvoyé à un écran (la clé YouTube)
   `CREATE TABLE IF NOT EXISTS secrets (cle TEXT PRIMARY KEY, valeur TEXT)`,
 ];
@@ -168,8 +172,10 @@ async function lireReglages(db) {
 /** Les vidéos que Gaby voit, de la plus récente à la plus ancienne. */
 async function videosVisibles(db) {
   const { results } = await db
-    .prepare(`SELECT id, titre, chaine, duree, short, ajoutee_le FROM videos
-              WHERE statut = 'visible' ORDER BY ajoutee_le DESC, id`)
+    .prepare(`SELECT v.id, v.titre, v.chaine, v.duree, v.short, v.ajoutee_le,
+                     (c.id IS NOT NULL) AS aime
+              FROM videos v LEFT JOIN coeurs c ON c.id = v.id
+              WHERE v.statut = 'visible' ORDER BY v.ajoutee_le DESC, v.id`)
     .all();
   return results;
 }
@@ -177,13 +183,17 @@ async function videosVisibles(db) {
 /**
  * Fait respecter la limite : s'il y a plus de `max` vidéos visibles,
  * les plus anciennes passent en 'sortie' (elles restent dans l'historique).
+ * Les vidéos que Gaby aime ne sortent jamais : on garde d'abord les « J'aime »,
+ * puis les plus récentes, jusqu'à `max` en tout.
  */
 async function appliquerLimite(db, max) {
   await db
     .prepare(`UPDATE videos SET statut = 'sortie', sortie_le = ?1
-              WHERE statut = 'visible' AND id NOT IN (
-                SELECT id FROM videos WHERE statut = 'visible'
-                ORDER BY ajoutee_le DESC, id LIMIT ?2)`)
+              WHERE statut = 'visible'
+                AND id NOT IN (SELECT id FROM coeurs)
+                AND id NOT IN (
+                  SELECT id FROM videos WHERE statut = 'visible'
+                  ORDER BY (id IN (SELECT id FROM coeurs)) DESC, ajoutee_le DESC, id LIMIT ?2)`)
     .bind(Date.now(), max)
     .run();
 }
@@ -279,25 +289,40 @@ async function detailsVideos(env, cle, ids) {
  *     peut pas lire hors de YouTube, celles qui sont trop longues ;
  *   - on écarte tout ce qui a déjà été dans la liste (y compris ce qu'un parent
  *     a retiré) et les chaînes bloquées.
+ *
+ * Les goûts de Gaby : si elle a mis des « J'aime », on commence par chercher
+ * dans UNE chaîne qu'elle aime (tirée au hasard). Cette première passe ne
+ * remplit qu'une partie des places (`placesChaineAimee`), pour que les idées
+ * restent variées ; les passes suivantes complètent comme d'habitude.
  */
-async function chercherIdees(env, cle, texte, combien, reglages, dejaConnues, chainesBloquees) {
+async function chercherIdees(env, cle, texte, combien, reglages, dejaConnues, chainesBloquees, chainesAimees = [], placesChaineAimee = 0) {
   const trouvees = [];
   const vues = new Set();
   const dureeMax = reglages.duree_max_min * 60;
 
-  for (const categorie of ['26', null]) {
+  // Les passes de recherche, dans l'ordre : [filtre en plus, texte cherché, nombre de vidéos visé]
+  const passes = [];
+  if (chainesAimees.length && placesChaineAimee > 0) {
+    const chaine = chainesAimees[Math.floor(Math.random() * chainesAimees.length)];
+    passes.push([{ channelId: chaine }, texte, Math.min(combien, placesChaineAimee)]);
+  }
+  passes.push([{ videoCategoryId: '26' }, `${texte} DIY tuto`, combien]);
+  passes.push([{}, `${texte} DIY tuto`, combien]);
+
+  for (const [filtre, q, objectif] of passes) {
+    if (trouvees.length >= objectif) continue;
     const parametres = {
       part: 'snippet',
       type: 'video',
-      q: `${texte} DIY tuto`,
+      q,
       maxResults: '25',
       safeSearch: 'strict',
       videoEmbeddable: 'true',
       videoSyndicated: 'true',
       relevanceLanguage: 'fr',
       regionCode: 'FR',
+      ...filtre,
     };
-    if (categorie) parametres.videoCategoryId = categorie;
 
     const recherche = await appelYoutube(env, cle, '/search', parametres);
     const candidats = (recherche.items || [])
@@ -318,8 +343,9 @@ async function chercherIdees(env, cle, texte, combien, reglages, dejaConnues, ch
       if (f.duree <= 0 || f.duree > dureeMax) continue;
       if (chainesBloquees.has(f.chaine_id)) continue;
       trouvees.push(f);
-      if (trouvees.length >= combien) return trouvees;
+      if (trouvees.length >= objectif) break;
     }
+    if (trouvees.length >= combien) break;
   }
   return trouvees;
 }
@@ -335,6 +361,7 @@ async function routeListe(env) {
   return json({
     videos: await videosVisibles(env.DB),
     max: reglages.max_videos,
+    max_coeurs: reglages.max_coeurs,
     reste: Math.max(0, reglages.demandes_par_jour - faites),
     pause: !!reglages.pause,
   });
@@ -360,18 +387,33 @@ async function routeDemande(requete, env) {
   // Le texte : ce que Gaby a tapé, ou un thème tiré au hasard pour « Surprise »
   let texte = nettoyer(corps.texte);
   const surprise = !texte;
-  if (surprise) texte = THEMES_SURPRISE[Math.floor(Math.random() * THEMES_SURPRISE.length)];
+
+  // Ce que Gaby aime : les chaînes de ses « J'aime », et les envies qui les avaient amenées
+  const gouts = await env.DB
+    .prepare(`SELECT v.chaine_id, v.demande, v.origine FROM coeurs c JOIN videos v ON v.id = c.id`)
+    .all();
+  const enviesAimees = [...new Set(gouts.results.filter((g) => g.origine === 'gaby' && g.demande).map((g) => g.demande))];
+
+  if (surprise) {
+    // Une fois sur deux, la surprise repart d'une envie qui lui a déjà plu ; sinon, un thème au hasard
+    const source = enviesAimees.length && Math.random() < 0.5 ? enviesAimees : THEMES_SURPRISE;
+    texte = source[Math.floor(Math.random() * source.length)];
+  }
 
   // Tout ce qui est déjà passé dans la liste (pour ne jamais proposer deux fois la même)
   const connues = await env.DB.prepare('SELECT id FROM videos').all();
   const bloquees = await env.DB.prepare('SELECT chaine_id FROM chaines_bloquees').all();
+  const chainesBloquees = new Set(bloquees.results.map((l) => l.chaine_id));
 
   let fiches;
   try {
     fiches = await chercherIdees(
       env, cle, texte, reglages.videos_par_demande, reglages,
       new Set(connues.results.map((l) => l.id)),
-      new Set(bloquees.results.map((l) => l.chaine_id)),
+      chainesBloquees,
+      [...new Set(gouts.results.map((g) => g.chaine_id).filter((c) => c && !chainesBloquees.has(c)))],
+      // « Surprise » : la moitié des places pour une chaîne aimée ; envie écrite : une seule place
+      surprise ? Math.ceil(reglages.videos_par_demande / 2) : 1,
     );
   } catch (e) {
     return erreur(502, 'youtube', `La recherche a échoué. ${e.message}`);
@@ -429,6 +471,31 @@ async function routeVue(requete, env) {
   return json({ ok: true });
 }
 
+/**
+ * POST /api/aime — Gaby met (ou retire) un « J'aime » sur une vidéo de sa liste.
+ * Une vidéo aimée ne sort plus de la liste, et ses goûts orientent les prochaines idées.
+ */
+async function routeAime(requete, env) {
+  const corps = await requete.json().catch(() => ({}));
+  const video = await env.DB.prepare(`SELECT id FROM videos WHERE id = ?1 AND statut = 'visible'`).bind(corps.id || '').first();
+  if (!video) return erreur(404, 'absente', "Cette vidéo n'est plus dans la liste.");
+
+  if (!corps.aime) {
+    await env.DB.prepare('DELETE FROM coeurs WHERE id = ?1').bind(video.id).run();
+    return json({ ok: true, aime: false });
+  }
+  // Les « J'aime » sont limités, sinon toute la liste finirait protégée et plus rien ne tournerait
+  const reglages = await lireReglages(env.DB);
+  const deja = await env.DB
+    .prepare(`SELECT COUNT(*) AS n FROM coeurs c JOIN videos v ON v.id = c.id WHERE v.statut = 'visible' AND c.id != ?1`)
+    .bind(video.id).first();
+  if (deja.n >= reglages.max_coeurs) {
+    return erreur(409, 'trop_de_coeurs', `Tu as déjà ${deja.n} vidéos en « J'aime ». Enlève un cœur pour en mettre un nouveau.`);
+  }
+  await env.DB.prepare('INSERT OR REPLACE INTO coeurs (id, date) VALUES (?1, ?2)').bind(video.id, Date.now()).run();
+  return json({ ok: true, aime: true });
+}
+
 // ---------------------------------------------------------------------------
 //  Ce que peut faire la page parents
 // ---------------------------------------------------------------------------
@@ -436,9 +503,10 @@ async function routeVue(requete, env) {
 /** GET /api/admin/etat — tout ce qu'il faut pour afficher la page parents. */
 async function routeAdminEtat(env) {
   const videos = await env.DB
-    .prepare(`SELECT id, titre, chaine, chaine_id, duree, short, demande, origine, statut,
-                     ajoutee_le, sortie_le, vues, vue_le
-              FROM videos ORDER BY ajoutee_le DESC, id LIMIT 1000`)
+    .prepare(`SELECT v.id, v.titre, v.chaine, v.chaine_id, v.duree, v.short, v.demande, v.origine, v.statut,
+                     v.ajoutee_le, v.sortie_le, v.vues, v.vue_le, (c.id IS NOT NULL) AS aime
+              FROM videos v LEFT JOIN coeurs c ON c.id = v.id
+              ORDER BY v.ajoutee_le DESC, v.id LIMIT 1000`)
     .all();
   const demandes = await env.DB
     .prepare('SELECT texte, date, nb FROM demandes ORDER BY date DESC LIMIT 200')
@@ -476,6 +544,8 @@ async function routeAdminRetirer(requete, env) {
         .bind(maintenant, video.chaine_id),
     ]);
   }
+  // une vidéo retirée par un parent perd son « J'aime » : elle ne doit plus orienter les idées
+  await env.DB.prepare(`DELETE FROM coeurs WHERE id IN (SELECT id FROM videos WHERE statut = 'retiree')`).run();
   return routeAdminEtat(env);
 }
 
@@ -641,6 +711,7 @@ export default {
       if (chemin === '/api/videos' && methode === 'GET') return routeListe(env);
       if (chemin === '/api/demande' && methode === 'POST') return routeDemande(requete, env);
       if (chemin === '/api/vue' && methode === 'POST') return routeVue(requete, env);
+      if (chemin === '/api/aime' && methode === 'POST') return routeAime(requete, env);
       return erreur(404, 'inconnu', 'Adresse inconnue.');
     } catch (e) {
       // Filet de sécurité : une panne imprévue donne une erreur propre plutôt qu'une page blanche

@@ -23,6 +23,7 @@ Page parents (papa)   ──►          │
 | Vidéos ajoutées par demande | 4 | idem |
 | Demandes par jour | 5 | idem |
 | Durée maximale d'une vidéo | 20 minutes | idem |
+| « J'aime » au maximum | 20 | idem |
 | Pause des demandes | non | idem |
 
 Quand Gaby demande une idée, le serveur cherche sur YouTube avec le filtre le plus strict (`safeSearch=strict`),
@@ -30,6 +31,13 @@ en ajoutant « DIY tuto » à ce qu'elle a tapé et en commençant par la catég
 Il écarte les directs, les vidéos réservées aux adultes, celles qu'on ne peut pas lire hors de YouTube,
 les vidéos trop longues, les chaînes bloquées, et tout ce qui est déjà passé dans la liste
 (une vidéo retirée par un parent ne revient jamais).
+
+## Les « J'aime »
+
+Gaby peut mettre un cœur sur une vidéo (dans la grille ou dans le lecteur) et la retrouver avec le filtre « J'aime ».
+Une vidéo aimée ne sort plus de la liste (elle compte quand même dans les 50), et ses goûts orientent les idées suivantes :
+une place par demande est réservée à une chaîne qu'elle aime (la moitié des places pour « Surprends-moi »),
+et « Surprends-moi » repart une fois sur deux d'une envie qui lui a déjà plu. Les parents voient les cœurs dans la page parents.
 
 ## Le lecteur verrouillé
 

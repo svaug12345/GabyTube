@@ -8,6 +8,12 @@
     <string name="filtre_tout">Tout</string>
     <string name="filtre_videos">Vidéos</string>
     <string name="filtre_shorts">Shorts</string>
+    <string name="filtre_aimees">J\'aime</string>
+    <string name="logo_gaby">Gaby</string>
+    <string name="logo_tube">Tube</string>
+    <string name="aimer">J\'aime</string>
+    <string name="ne_plus_aimer">Je n\'aime plus</string>
+    <string name="aimees_vide">Touche le cœur d\'une vidéo pour la retrouver ici.</string>
     <string name="liste_vide">Pas encore de vidéos.\nÉcris en bas ce que tu as envie de fabriquer !</string>
     <string name="filtre_vide">Rien dans cette catégorie pour l\'instant.</string>
     <string name="nouveau">Nouveau</string>

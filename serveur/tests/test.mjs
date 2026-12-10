@@ -233,6 +233,50 @@ try {
     assert.equal(e.chaines_bloquees.length, 0);
   });
 
+  await test('J\'aime : Gaby met un cœur, la vidéo est marquée dans sa liste et chez les parents', async () => {
+    const r = await app('aime', { id: 'GEN00000009', aime: true });
+    assert.equal(r.statut, 200);
+    assert.equal((await app('videos')).videos.find((v) => v.id === 'GEN00000009').aime, 1);
+    assert.equal((await admin('etat')).videos.find((v) => v.id === 'GEN00000009').aime, 1);
+    assert.equal((await app('aime', { id: 'INCONNUE001', aime: true })).statut, 404);
+  });
+
+  await test('J\'aime : les idées suivantes piochent d\'abord dans une chaîne aimée', async () => {
+    const r = await app('demande', { texte: 'guirlande' });
+    // GEN9 (chaîne « Atelier Papier ») est aimée → la 1re nouvelle vidéo vient de cette chaîne, les autres de la recherche habituelle
+    assert.ok(r.ajoutees[0].startsWith('GEN'), 'la première idée vient de la chaîne aimée');
+    assert.equal(r.ajoutees.filter((id) => id.startsWith('GEN')).length, 1, 'une seule place pour la chaîne aimée');
+    const derniere = appels.filter((a) => a.channelId).pop();
+    assert.equal(derniere.channelId, 'CH_PAPIER');
+    assert.equal(derniere.safeSearch, 'strict');
+  });
+
+  await test('J\'aime : une vidéo aimée ne sort pas de la liste, même si elle est la plus ancienne', async () => {
+    await app('demande', { texte: 'mobile' });
+    await app('demande', { texte: 'kirigami' });
+    const liste = await app('videos');
+    assert.equal(liste.videos.length, 5); // la limite de 5 est toujours respectée
+    assert.ok(liste.videos.some((v) => v.id === 'GEN00000009'));
+  });
+
+  await test('J\'aime : nombre limité, puis on peut retirer son cœur', async () => {
+    await admin('reglages', { max_coeurs: 1 });
+    const autre = (await app('videos')).videos.find((v) => v.id !== 'GEN00000009').id;
+    const refus = await app('aime', { id: autre, aime: true });
+    assert.equal(refus.statut, 409);
+    assert.equal(refus.erreur, 'trop_de_coeurs');
+    assert.equal((await app('aime', { id: 'GEN00000009', aime: true })).statut, 200); // re-aimer la même ne compte pas double
+    assert.equal((await app('aime', { id: 'GEN00000009', aime: false })).statut, 200);
+    assert.equal((await app('videos')).videos.find((v) => v.id === 'GEN00000009').aime, 0);
+    assert.equal((await app('aime', { id: autre, aime: true })).statut, 200);
+  });
+
+  await test('J\'aime : une vidéo retirée par un parent perd son cœur', async () => {
+    const aimee = (await app('videos')).videos.find((v) => v.aime).id;
+    const e = await admin('retirer', { id: aimee });
+    assert.equal(e.videos.find((v) => v.id === aimee).aime, 0);
+  });
+
   await test('l\'historique garde tout ce que Gaby a eu sous les yeux', async () => {
     const e = await admin('etat');
     assert.ok(e.videos.length >= 17);

@@ -1,6 +1,6 @@
 {
   "name": "gabytube-serveur",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Serveur de GabyTube (Cloudflare Worker + base D1)",
   "scripts": {

@@ -237,6 +237,7 @@ function listeVideos(videos, texteVide) {
           v.statut === 'retiree' && el('span', { class: 'badge retiree' }, 'Retirée'),
           v.statut === 'sortie' && el('span', { class: 'badge' }, 'Sortie de la liste'),
           v.short ? el('span', { class: 'badge' }, 'Short') : null,
+          v.aime ? el('span', { class: 'badge' }, '♥ Gaby aime') : null,
           [v.chaine, duree(v.duree)].filter(Boolean).join(' · ')),
         el('div', { class: 'meta' }, 'Ajoutée le ' + quand(v.ajoutee_le) + (v.demande ? ' · ' + (v.origine === 'parent' ? v.demande : 'demande « ' + v.demande + ' »') : '')),
         el('div', { class: 'meta' }, v.vues ? 'Ouverte ' + v.vues + ' fois, la dernière le ' + quand(v.vue_le) : 'Jamais ouverte'),
@@ -271,6 +272,7 @@ function blocReglages() {
     ligne('videos_par_demande', 'Vidéos ajoutées par demande', 'Ce qu\'apporte chaque demande d\'idées.', 1, 10),
     ligne('demandes_par_jour', 'Demandes par jour', '0 = aucune demande possible.', 0, 50),
     ligne('duree_max_min', 'Durée maximale (minutes)', 'Les vidéos plus longues ne sont pas proposées.', 1, 120),
+    ligne('max_coeurs', '« J\'aime » au maximum', 'Les vidéos aimées ne sortent pas de la liste et orientent les idées suivantes.', 0, 100),
     el('div', { class: 'reglage' }, el('div', {}, el('strong', {}, 'Mettre les demandes en pause'), el('small', {}, 'Gaby garde sa liste mais ne peut plus rien ajouter.')), el('div', { style: 'text-align:right' }, pause)),
     el('div', { class: 'actions' }, el('button', { class: 'plein', type: 'submit' }, 'Enregistrer')));
 

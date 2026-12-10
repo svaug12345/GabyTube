@@ -10,6 +10,9 @@ Propriétaire : Sébastien (svaug12345). Tout est en français : code, commentai
   avec le tag de la dernière release pour proposer la mise à jour.
 - Ne jamais écrire les codes d'accès ni la clé YouTube dans le dépôt (il est public).
 
+- Habillage : charte SV (thème sombre, teal `#3CC2B8`, mêmes couleurs que Livres audio — `res/values/colors.xml`).
+  Logo original (triangle « lecture » au pinceau + étincelle) : ne pas reproduire le logo de YouTube.
+
 ## Architecture
 - `app/` : `MainActivity` (grille + demande d'idées), `PlayerActivity` (lecteur verrouillé : `YouTubePlayerView`
   de la bibliothèque android-youtube-player 13.1.0 sous un « voile » qui attrape tous les touchers, commandes maison),
@@ -32,6 +35,8 @@ Propriétaire : Sébastien (svaug12345). Tout est en français : code, commentai
 ## Mettre le serveur en ligne
 - Voie normale : secrets `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` dans le dépôt → le workflow « Serveur »
   fait `wrangler deploy` (les secrets du Worker sont conservés). Tant qu'ils n'existent pas, l'étape est sautée.
+- Astuce utilisée pour la v0.2.0 : relire le code en ligne (`GET …/scripts/gabytube/content/v2`), lui appliquer
+  la différence avec le nouveau fichier assemblé, vérifier le SHA-256, puis `PUT` (évite de renvoyer tout le fichier).
 - Sans ces secrets (cas de la v0.1.0) : assembler avec esbuild (`--bundle --format=esm --minify --loader:.html=text`)
   et envoyer par l'API Cloudflare `PUT /accounts/{id}/workers/scripts/gabytube` (multipart : metadata + worker.js),
   en redéclarant les bindings (`DB` en d1, et `keep_bindings: ["secret_text"]` pour garder les codes).

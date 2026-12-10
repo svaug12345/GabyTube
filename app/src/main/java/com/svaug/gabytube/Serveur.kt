@@ -14,6 +14,7 @@ data class Video(
     val chaine: String,
     val duree: Int,        // en secondes (0 = inconnue)
     val short: Boolean,    // true = vidéo verticale « Short »
+    val aime: Boolean,     // true = Gaby a mis un cœur
     val ajouteeLe: Long,
 ) {
     /** Petite image pour la grille (YouTube la fournit pour chaque vidéo). */
@@ -90,6 +91,14 @@ object Serveur {
         appeler(code, "vue", JSONObject().put("id", id))
     }
 
+    /**
+     * Met ou retire un « J'aime ». Une vidéo aimée ne sort plus de la liste et oriente les idées suivantes.
+     * Lève une ErreurServeur 409 quand le nombre maximum de « J'aime » est atteint.
+     */
+    fun aimer(code: String, id: String, aime: Boolean) {
+        appeler(code, "aime", JSONObject().put("id", id).put("aime", aime))
+    }
+
     /** Transforme le JSON du serveur en objets Kotlin. */
     private fun lire(json: JSONObject): Liste {
         val videos = mutableListOf<Video>()
@@ -103,6 +112,7 @@ object Serveur {
                     chaine = v.optString("chaine"),
                     duree = v.optInt("duree"),
                     short = v.optInt("short") == 1,
+                    aime = v.optInt("aime") == 1,
                     ajouteeLe = v.optLong("ajoutee_le"),
                 )
             }

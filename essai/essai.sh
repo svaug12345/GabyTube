@@ -92,6 +92,14 @@ if $UI no-text "Tuto carton n°6"; then ok "le filtre Shorts cache les vidéos c
 $UI shot 23-shorts
 $UI tap-text "Tout"
 
+echo "=== 3 bis. J'aime"
+$UI tap-id coeur; sleep 2          # le cœur de la première vidéo de la grille
+$UI tap-text "J'aime"              # le filtre
+sleep 1
+if [ "$(python3 essai/ui.py count-id coeur)" = "1" ]; then ok "le filtre J'aime ne montre que la vidéo aimée"; else echec "le filtre J'aime ne montre que la vidéo aimée"; fi
+$UI shot 25-jaime
+$UI tap-text "Tout"
+
 echo "=== 4. Retrait par un parent"
 admin retirer '{"id":"HOW00000006"}'
 $UI tap-text "Tuto carton n°6"

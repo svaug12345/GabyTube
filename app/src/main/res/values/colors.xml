@@ -1,17 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Couleurs de la charte SV (thème sombre), les mêmes que dans l'appli Livres audio -->
 <resources>
-    <!-- Palette GabyTube : corail (bricolage, colle, carton) sur fond crème -->
-    <color name="corail">#E4572E</color>
-    <color name="corail_fonce">#B8401D</color>
-    <color name="corail_clair">#FFE2D6</color>
-    <color name="soleil">#FFD166</color>
-    <color name="creme">#FAF6F0</color>
-    <color name="encre">#2A2420</color>
-    <color name="encre_douce">#7A6F66</color>
-    <color name="carte">#FFFFFF</color>
-    <color name="trait">#E8DFD3</color>
-    <color name="blanc">#FFFFFF</color>
-    <color name="noir">#000000</color>
+    <color name="fond">#FF0E1A1C</color>         <!-- surface -->
+    <color name="carte">#FF152427</color>        <!-- surface-raised : cartes -->
+    <color name="trait">#FF26393C</color>        <!-- line : filets, fond des miniatures -->
+    <color name="encre">#FFE6F1F1</color>        <!-- ink : texte -->
+    <color name="encre_douce">#FF9DB3B5</color>  <!-- ink-muted : texte secondaire -->
+    <color name="teal">#FF3CC2B8</color>         <!-- teal (marque) -->
+    <color name="sur_teal">#FF062022</color>     <!-- on-teal : texte et icônes posés sur le teal -->
+    <color name="teal_doux">#FF1C4245</color>    <!-- teal-soft : sélection, bandeau -->
+    <color name="blanc">#FFFFFFFF</color>
+    <color name="noir">#FF000000</color>
     <color name="voile_sombre">#99000000</color>
     <color name="badge_sombre">#CC000000</color>
 </resources>

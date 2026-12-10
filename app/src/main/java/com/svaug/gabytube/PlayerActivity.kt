@@ -11,6 +11,7 @@ import android.view.WindowManager
 import android.widget.SeekBar
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -44,6 +45,7 @@ class PlayerActivity : AppCompatActivity() {
         const val EXTRA_ID = "id"
         const val EXTRA_TITRE = "titre"
         const val EXTRA_SHORT = "short"
+        const val EXTRA_AIME = "aime"
         private const val DELAI_MASQUAGE = 3500L   // les commandes s'effacent après 3,5 s de lecture
     }
 
@@ -55,6 +57,7 @@ class PlayerActivity : AppCompatActivity() {
     private var duree = 0f                            // en secondes
     private var glisse = false                        // true pendant que le doigt déplace le curseur
     private var enErreur = false
+    private var aime = false                          // Gaby a mis un cœur à cette vidéo
     private var patience = true                       // au tout début, on montre le rond de chargement plutôt que le bouton lecture
 
     private val minuteur = Handler(Looper.getMainLooper())
@@ -92,6 +95,8 @@ class PlayerActivity : AppCompatActivity() {
         // Un Short est vertical : inutile de proposer de tourner l'écran
         b.btnEcran.isVisible = !intent.getBooleanExtra(EXTRA_SHORT, false)
 
+        aime = intent.getBooleanExtra(EXTRA_AIME, false)
+        dessinerCoeur()
         brancherBoutons()
         demarrerLecteur()
         signalerVue()
@@ -181,6 +186,7 @@ class PlayerActivity : AppCompatActivity() {
         b.voile.setOnClickListener { montrerCommandes(!b.barreBas.isVisible) }
 
         b.btnRetour.setOnClickListener { finish() }
+        b.btnCoeur.setOnClickListener { basculerCoeur() }
         b.btnFin.setOnClickListener { finish() }
 
         b.btnCentre.setOnClickListener {
@@ -214,6 +220,31 @@ class PlayerActivity : AppCompatActivity() {
             val paysage = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             requestedOrientation =
                 if (paysage) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+    }
+
+    /** Le cœur du lecteur : plein et teal si la vidéo est aimée, vide et blanc sinon. */
+    private fun dessinerCoeur() {
+        b.btnCoeur.setImageResource(if (aime) R.drawable.ic_coeur_plein else R.drawable.ic_coeur)
+        b.btnCoeur.setColorFilter(ContextCompat.getColor(this, if (aime) R.color.teal else R.color.blanc))
+        b.btnCoeur.contentDescription = getString(if (aime) R.string.ne_plus_aimer else R.string.aimer)
+    }
+
+    /** Met ou retire le « J'aime » ; si le serveur refuse, on revient en arrière et on dit pourquoi. */
+    private fun basculerCoeur() {
+        val voulu = !aime
+        aime = voulu
+        dessinerCoeur()
+        programmerMasquage()
+        val code = getSharedPreferences("gabytube", Context.MODE_PRIVATE).getString("code", "") ?: ""
+        lifecycleScope.launch {
+            val resultat = withContext(Dispatchers.IO) { runCatching { Serveur.aimer(code, idVideo, voulu) } }
+            resultat.onFailure { erreur ->
+                aime = !voulu
+                dessinerCoeur()
+                val message = (erreur as? ErreurServeur)?.message ?: getString(R.string.pas_de_connexion)
+                Toast.makeText(this@PlayerActivity, message, Toast.LENGTH_LONG).show()
+            }
         }
     }
 

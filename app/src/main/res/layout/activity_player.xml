@@ -100,10 +100,20 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="2"
-            android:paddingEnd="16dp"
+            android:paddingEnd="8dp"
             android:textColor="@color/blanc"
             android:textSize="16sp"
             android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btnCoeur"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/aimer"
+            android:padding="14dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_coeur" />
     </LinearLayout>
 
     <!-- Bouton affiché à la fin de la vidéo, ou si elle ne peut pas être lue -->
@@ -159,8 +169,8 @@
                 android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:layout_weight="1"
-                android:progressTint="@color/corail"
-                android:thumbTint="@color/corail" />
+                android:progressTint="@color/teal"
+                android:thumbTint="@color/teal" />
 
             <TextView
                 android:id="@+id/tempsTotal"

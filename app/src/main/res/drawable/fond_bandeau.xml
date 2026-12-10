@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Fond arrondi du bandeau de mise à jour -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/corail_clair" />
+    <solid android:color="@color/teal_doux" />
     <corners android:radius="12dp" />
 </shape>

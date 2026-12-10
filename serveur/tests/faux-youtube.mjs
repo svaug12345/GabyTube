@@ -8,7 +8,7 @@ const id = (prefixe, n) => (prefixe + String(n).padStart(11 - prefixe.length, '0
 export const VIDEOS = new Map();
 function ajouter(v) { VIDEOS.set(v.id, { chaine: 'Atelier Carton', chaine_id: 'CH_OK', duree: 'PT5M10S', ...v }); }
 for (let n = 1; n <= 30; n++) ajouter({ id: id('HOW', n), titre: `Tuto carton n°${n}`, categorie: '26' });
-for (let n = 1; n <= 10; n++) ajouter({ id: id('GEN', n), titre: `Bricolage large n°${n}`, categorie: null });
+for (let n = 1; n <= 10; n++) ajouter({ id: id('GEN', n), titre: `Bricolage large n°${n}`, categorie: null, chaine: 'Atelier Papier', chaine_id: 'CH_PAPIER' });
 Object.assign(VIDEOS.get(id('HOW', 1)), { adulte: true });                 // réservée aux adultes
 Object.assign(VIDEOS.get(id('HOW', 2)), { integrable: false });            // lecture hors YouTube interdite
 Object.assign(VIDEOS.get(id('HOW', 3)), { direct: true });                 // direct en cours
@@ -34,8 +34,10 @@ export function demarrer(port) {
       if (url.searchParams.get('key') !== CLE) return envoyer(400, { error: { message: 'API key not valid.' } });
       if (url.searchParams.get('q').startsWith('introuvable')) return envoyer(200, { items: [] });
       const categorie = url.searchParams.get('videoCategoryId');
+      const chaine = url.searchParams.get('channelId');
       const items = [...VIDEOS.values()]
         .filter((v) => (categorie ? v.categorie === categorie : true))
+        .filter((v) => (chaine ? v.chaine_id === chaine : true))
         .slice(0, 25)
         .map((v) => ({ id: { videoId: v.id }, snippet: { channelId: v.chaine_id, liveBroadcastContent: v.direct ? 'live' : 'none' } }));
       return envoyer(200, { items });

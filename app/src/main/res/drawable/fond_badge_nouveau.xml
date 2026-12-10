@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Pastille « Nouveau » -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/corail" />
+    <solid android:color="@color/teal" />
     <corners android:radius="999dp" />
 </shape>

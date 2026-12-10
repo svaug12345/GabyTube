@@ -74,6 +74,9 @@ def main():
             sys.exit(1)
         toucher(n)
         sys.exit(0)
+    if cmd == "count-id":   # affiche combien d'éléments portent cet identifiant
+        print(sum(1 for n in ecran() if n["id"] == args[0]))
+        sys.exit(0)
     if cmd == "tap-fin":   # touche l'extrémité droite d'un élément (le bout d'un curseur)
         n = attendre(ident=args[0], delai=10)
         if not n:
