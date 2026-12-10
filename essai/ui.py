@@ -7,6 +7,7 @@
     ui.py tap-id btnSurprise         touche l'élément qui porte cet identifiant
     ui.py has-id curseur             réussit si l'identifiant est à l'écran
     ui.py tap-centre                 touche le milieu de l'écran
+    ui.py tap-fin curseur            touche le bout droit de l'élément (saute à la fin de la vidéo)
     ui.py type "essai-1234"          tape du texte dans le champ actif
     ui.py shot nom                   enregistre une capture d'écran dans essai/resultat/nom.png
     ui.py dump nom                   enregistre la description de l'écran (pour comprendre un échec)
@@ -35,7 +36,7 @@ def ecran():
             continue
         x1, y1, x2, y2 = map(int, b.groups())
         texte = attr.get("text", "").replace("&apos;", "'").replace("&quot;", '"').replace("&amp;", "&").replace("&#10;", "\n")
-        noeuds.append({"texte": texte, "id": attr.get("resource-id", "").split("/")[-1], "x": (x1 + x2) // 2, "y": (y1 + y2) // 2})
+        noeuds.append({"texte": texte, "id": attr.get("resource-id", "").split("/")[-1], "x": (x1 + x2) // 2, "y": (y1 + y2) // 2, "droite": x2})
     return noeuds
 
 def chercher(texte=None, ident=None):
@@ -72,6 +73,13 @@ def main():
             print(f"introuvable : {args[0]}")
             sys.exit(1)
         toucher(n)
+        sys.exit(0)
+    if cmd == "tap-fin":   # touche l'extrémité droite d'un élément (le bout d'un curseur)
+        n = attendre(ident=args[0], delai=10)
+        if not n:
+            print(f"introuvable : {args[0]}")
+            sys.exit(1)
+        adb("shell", "input", "tap", str(n["droite"] - 45), str(n["y"]))
         sys.exit(0)
     if cmd == "tap-centre":
         l, h = map(int, re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size")).groups())

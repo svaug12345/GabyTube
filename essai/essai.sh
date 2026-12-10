@@ -22,9 +22,11 @@ voir()  { if $UI wait-text "$1" "$2"; then ok "$3"; else echec "$3 (attendu : «
 admin() { curl -s -X POST "http://127.0.0.1:8787/api/admin/$1" -H 'x-admin: admin-essai' -H 'content-type: application/json' -d "$2" > /dev/null; }
 
 # --- Données de départ : une vraie vidéo YouTube ajoutée « par un parent », puis la (fausse) clé de recherche
-admin ajouter '{"url":"https://youtu.be/jNQXAC9IVRw"}'
+admin ajouter '{"url":"https://youtu.be/aqz-KE-bpKQ"}'
 admin cle '{"cle":"cle-de-test-0123456789"}'
 
+# L'émulateur neuf affiche une bulle « Viewing full screen » au premier plein écran : on la désactive
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb logcat -c
 adb shell am start -n $PKG/.MainActivity
@@ -51,14 +53,19 @@ $UI shot 11-commandes
 if $UI has-id curseur 5; then ok "un toucher sur la vidéo affiche nos commandes"; else echec "un toucher sur la vidéo affiche nos commandes"; fi
 $UI tap-id btnCentre; sleep 2
 $UI shot 12-pause
-$UI tap-id btnCentre
-sleep 30   # la vidéo d'essai dure 19 secondes
+$UI tap-id btnCentre; sleep 3
+$UI tap-centre; sleep 1
+$UI tap-fin curseur   # saute tout près de la fin en touchant le bout du curseur
+sleep 25
 $UI shot 13-fin
 voir "Retour à mes vidéos" 20 "à la fin, le bouton Retour à mes vidéos apparaît"
 $UI tap-text "Retour à mes vidéos"
 voir "Surprends-moi" 15 "retour à la liste"
 if $UI no-text "Nouveau"; then ok "l'étiquette Nouveau disparaît une fois la vidéo ouverte"; else echec "l'étiquette Nouveau disparaît une fois la vidéo ouverte"; fi
 $UI shot 14-retour-liste
+
+# si le lecteur est resté ouvert (échec plus haut), on revient à la liste pour ne pas fausser la suite
+if adb shell dumpsys activity activities | grep -q "ResumedActivity.*PlayerActivity"; then adb shell input keyevent 4; sleep 2; fi
 
 echo "=== 3. Demandes d'idées"
 $UI tap-text "Surprends-moi"
@@ -99,7 +106,7 @@ else
   ok "aucun plantage de l'appli"
 fi
 # on ne garde du journal que ce qui concerne l'appli et le lecteur (le reste est énorme)
-grep -iE "gabytube|chromium|AndroidRuntime" $SORTIE/logcat.txt | tail -300 > $SORTIE/journal.txt; rm -f $SORTIE/logcat.txt
+grep -E " [VDIWEF] (GabyTube|chromium|AndroidRuntime|cr_[A-Za-z]+) *:" $SORTIE/logcat.txt | tail -300 > $SORTIE/journal.txt; rm -f $SORTIE/logcat.txt
 
 echo; echo "===== $ECHECS échec(s) ====="; cat $RAPPORT
 exit $ECHECS

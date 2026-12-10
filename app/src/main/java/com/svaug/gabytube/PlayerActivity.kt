@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.WindowManager
 import android.widget.SeekBar
 import android.widget.Toast
@@ -146,6 +147,7 @@ class PlayerActivity : AppCompatActivity() {
 
             override fun onError(youTubePlayer: YouTubePlayer, error: PlayerError) {
                 enErreur = true
+                Log.w("GabyTube", "Le lecteur YouTube signale une erreur : $error (vidéo $idVideo)")
                 b.messageErreur.setText(
                     when (error) {
                         PlayerError.VIDEO_NOT_FOUND, PlayerError.VIDEO_NOT_PLAYABLE_IN_EMBEDDED_PLAYER -> R.string.video_illisible
