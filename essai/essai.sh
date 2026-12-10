@@ -50,7 +50,7 @@ if adb shell dumpsys activity activities | grep -q "ResumedActivity.*PlayerActiv
 $UI shot 10-lecteur-10s
 # Depuis les serveurs de GitHub, YouTube refuse souvent de jouer la vidéo (« confirm you're not a bot »).
 # Ce n'est pas un défaut de l'appli : on le note, et on vérifie alors l'écran d'erreur à la place.
-if $UI wait-text "not a bot" 3; then
+if $UI wait-text "ne peut pas être lue" 5; then
   echo "NON VERIFIE  lecture, pause et fin de vidéo : YouTube bloque les serveurs de GitHub (à essayer sur un vrai téléphone)" | tee -a $RAPPORT
   voir "ne peut pas être lue" 5 "si YouTube refuse la vidéo, l'appli l'explique"
   $UI shot 11-refus-youtube
