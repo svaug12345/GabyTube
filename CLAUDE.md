@@ -24,6 +24,10 @@ Propriétaire : Sébastien (svaug12345). Tout est en français : code, commentai
 - Serveur : `cd serveur && npm install && npm test` (wrangler dev local + faux YouTube `tests/faux-youtube.mjs`).
   `GABYTUBE_SCRIPT=dist/worker.min.js npm test` teste un fichier déjà assemblé.
 - Appli : pas de SDK Android en local dans les sessions cloud → la compilation se vérifie dans GitHub Actions.
+- Essai de bout en bout : workflow « Essai sur émulateur » (à la main, ou push sur une branche `essai-*`).
+  `essai/essai.sh` pilote l'appli dans un émulateur face à un serveur local ; rapport et captures d'écran
+  arrivent dans la branche `captures-essai` (`rapport.txt`). La lecture vidéo n'y est PAS vérifiable :
+  YouTube bloque les serveurs de GitHub (« confirm you're not a bot ») → à essayer sur un vrai téléphone.
 
 ## Mettre le serveur en ligne
 - Voie normale : secrets `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` dans le dépôt → le workflow « Serveur »

@@ -108,9 +108,11 @@ $UI shot 41-maj
 
 echo "=== 6. Plantages"
 adb logcat -d > $SORTIE/logcat.txt
-if grep -q "FATAL EXCEPTION" $SORTIE/logcat.txt; then
+# Un plantage de NOTRE appli s'écrit « Process: com.svaug.gabytube » juste sous « FATAL EXCEPTION »
+# (l'outil d'essai uiautomator plante parfois de son côté : ça ne compte pas)
+if grep -q "Process: $PKG" $SORTIE/logcat.txt; then
   echec "aucun plantage de l'appli"
-  grep -A 25 "FATAL EXCEPTION" $SORTIE/logcat.txt | head -80 | tee -a $RAPPORT
+  grep -B 2 -A 25 "Process: $PKG" $SORTIE/logcat.txt | head -80 | tee -a $RAPPORT
 else
   ok "aucun plantage de l'appli"
 fi
