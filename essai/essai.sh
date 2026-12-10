@@ -48,6 +48,14 @@ $UI tap-text "Titre oEmbed"
 sleep 10
 if adb shell dumpsys activity activities | grep -q "ResumedActivity.*PlayerActivity"; then ok "toucher une vidéo ouvre le lecteur"; else echec "toucher une vidéo ouvre le lecteur"; fi
 $UI shot 10-lecteur-10s
+# Depuis les serveurs de GitHub, YouTube refuse souvent de jouer la vidéo (« confirm you're not a bot »).
+# Ce n'est pas un défaut de l'appli : on le note, et on vérifie alors l'écran d'erreur à la place.
+if $UI wait-text "not a bot" 3; then
+  echo "NON VERIFIE  lecture, pause et fin de vidéo : YouTube bloque les serveurs de GitHub (à essayer sur un vrai téléphone)" | tee -a $RAPPORT
+  voir "ne peut pas être lue" 5 "si YouTube refuse la vidéo, l'appli l'explique"
+  $UI shot 11-refus-youtube
+  $UI tap-text "Retour à mes vidéos"
+else
 $UI tap-centre; sleep 1
 $UI shot 11-commandes
 if $UI has-id curseur 5; then ok "un toucher sur la vidéo affiche nos commandes"; else echec "un toucher sur la vidéo affiche nos commandes"; fi
@@ -60,6 +68,7 @@ sleep 25
 $UI shot 13-fin
 voir "Retour à mes vidéos" 20 "à la fin, le bouton Retour à mes vidéos apparaît"
 $UI tap-text "Retour à mes vidéos"
+fi
 voir "Surprends-moi" 15 "retour à la liste"
 if $UI no-text "Nouveau"; then ok "l'étiquette Nouveau disparaît une fois la vidéo ouverte"; else echec "l'étiquette Nouveau disparaît une fois la vidéo ouverte"; fi
 $UI shot 14-retour-liste
@@ -106,7 +115,7 @@ else
   ok "aucun plantage de l'appli"
 fi
 # on ne garde du journal que ce qui concerne l'appli et le lecteur (le reste est énorme)
-grep -E " [VDIWEF] (GabyTube|chromium|AndroidRuntime|cr_[A-Za-z]+) *:" $SORTIE/logcat.txt | tail -300 > $SORTIE/journal.txt; rm -f $SORTIE/logcat.txt
+grep -E " [VDIWEF] (GabyTube|chromium) *:|FATAL" $SORTIE/logcat.txt | tail -300 > $SORTIE/journal.txt; rm -f $SORTIE/logcat.txt
 
 echo; echo "===== $ECHECS échec(s) ====="; cat $RAPPORT
 exit $ECHECS
