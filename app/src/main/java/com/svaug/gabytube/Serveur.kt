@@ -44,7 +44,9 @@ class ErreurServeur(val statut: Int, val code: String, message: String) : Except
  * les appeler hors du fil principal (voir `withContext(Dispatchers.IO)`).
  */
 object Serveur {
-    private const val ADRESSE = "https://gabytube.sebastien-vaug.workers.dev"
+    // L'adresse est fixée à la compilation (voir app/build.gradle.kts) :
+    // https://gabytube.sebastien-vaug.workers.dev pour l'appli publiée.
+    private val ADRESSE = BuildConfig.SERVEUR
     private val JSON = "application/json; charset=utf-8".toMediaType()
 
     val client: OkHttpClient = OkHttpClient.Builder()

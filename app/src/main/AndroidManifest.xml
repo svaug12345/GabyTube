@@ -12,6 +12,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="${httpSimple}"
         android:theme="@style/Theme.GabyTube">
 
         <!-- Écran principal : la grille des vidéos et la demande d'idées -->

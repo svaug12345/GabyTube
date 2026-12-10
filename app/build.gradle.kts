@@ -15,6 +15,14 @@ android {
         // C'est versionName que l'appli compare avec la dernière version publiée sur GitHub.
         versionCode = 1
         versionName = "0.1.0"
+
+        // Adresse du serveur, lue dans le code avec BuildConfig.SERVEUR.
+        // Les essais automatiques (dossier essai/) la remplacent par un serveur local :
+        //   gradle assembleDebug -PserveurEssai=http://10.0.2.2:8787
+        val serveurEssai = providers.gradleProperty("serveurEssai").orNull
+        buildConfigField("String", "SERVEUR", "\"${serveurEssai ?: "https://gabytube.sebastien-vaug.workers.dev"}\"")
+        // Le http « simple » (sans s) n'est autorisé que pour ces essais ; l'appli publiée n'accepte que le https.
+        manifestPlaceholders["httpSimple"] = (serveurEssai != null).toString()
     }
 
     // Clé de signature fixe : indispensable pour installer une mise à jour

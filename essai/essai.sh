@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Essai de bout en bout dans un émulateur Android (lancé par .github/workflows/essai.yml).
+#
+# L'appli (compilée pour parler à un serveur LOCAL) est installée dans l'émulateur, puis ce script
+# joue le rôle de Gaby : il tape le code, demande des idées, ouvre une vidéo… et prend des captures.
+# Le serveur local est le vrai code du dossier serveur/, branché sur le faux YouTube des tests ;
+# seule la lecture de la vidéo utilise le vrai YouTube.
+set -u
+cd "$(dirname "$0")/.."
+PKG=com.svaug.gabytube
+UI="python3 essai/ui.py"
+SORTIE=essai/resultat
+RAPPORT=$SORTIE/rapport.txt
+mkdir -p $SORTIE
+: > $RAPPORT
+ECHECS=0
+
+ok()    { echo "OK     $1" | tee -a $RAPPORT; }
+echec() { echo "ECHEC  $1" | tee -a $RAPPORT; ECHECS=$((ECHECS + 1)); $UI dump "echec-$ECHECS"; $UI shot "echec-$ECHECS"; }
+# voir "texte" délai "ce qu'on vérifie"
+voir()  { if $UI wait-text "$1" "$2"; then ok "$3"; else echec "$3 (attendu : « $1 »)"; fi; }
+admin() { curl -s -X POST "http://127.0.0.1:8787/api/admin/$1" -H 'x-admin: admin-essai' -H 'content-type: application/json' -d "$2" > /dev/null; }
+
+# --- Données de départ : une vraie vidéo YouTube ajoutée « par un parent », puis la (fausse) clé de recherche
+admin ajouter '{"url":"https://youtu.be/jNQXAC9IVRw"}'
+admin cle '{"cle":"cle-de-test-0123456789"}'
+
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb logcat -c
+adb shell am start -n $PKG/.MainActivity
+
+echo "=== 1. Code d'accès"
+voir "Bienvenue sur GabyTube" 60 "premier lancement : la fenêtre du code s'affiche"
+$UI shot 01-code
+$UI type "mauvais-code"; $UI tap-text "Valider"
+voir "n'est pas le bon" 20 "un mauvais code est refusé par le serveur"
+$UI shot 02-code-refuse
+$UI type "essai-1234"; $UI tap-text "Valider"
+voir "Titre oEmbed" 20 "avec le bon code, la liste s'affiche"
+voir "Encore 5 demandes" 10 "le nombre de demandes restantes est affiché"
+voir "Nouveau" 5 "une vidéo jamais ouverte porte l'étiquette Nouveau"
+$UI shot 03-liste
+
+echo "=== 2. Lecteur"
+$UI tap-text "Titre oEmbed"
+sleep 10
+if adb shell dumpsys activity activities | grep -q "ResumedActivity.*PlayerActivity"; then ok "toucher une vidéo ouvre le lecteur"; else echec "toucher une vidéo ouvre le lecteur"; fi
+$UI shot 10-lecteur-10s
+$UI tap-centre; sleep 1
+$UI shot 11-commandes
+if $UI has-id curseur 5; then ok "un toucher sur la vidéo affiche nos commandes"; else echec "un toucher sur la vidéo affiche nos commandes"; fi
+$UI tap-id btnCentre; sleep 2
+$UI shot 12-pause
+$UI tap-id btnCentre
+sleep 30   # la vidéo d'essai dure 19 secondes
+$UI shot 13-fin
+voir "Retour à mes vidéos" 20 "à la fin, le bouton Retour à mes vidéos apparaît"
+$UI tap-text "Retour à mes vidéos"
+voir "Surprends-moi" 15 "retour à la liste"
+if $UI no-text "Nouveau"; then ok "l'étiquette Nouveau disparaît une fois la vidéo ouverte"; else echec "l'étiquette Nouveau disparaît une fois la vidéo ouverte"; fi
+$UI shot 14-retour-liste
+
+echo "=== 3. Demandes d'idées"
+$UI tap-text "Surprends-moi"
+voir "Tuto carton" 40 "Surprends-moi ajoute des vidéos"
+voir "Encore 4 demandes" 10 "le compteur de demandes descend"
+$UI shot 20-surprise
+$UI tap-id champIdee; sleep 1; $UI type "origami"
+$UI shot 21-saisie
+$UI tap-text "Idées"
+voir "Encore 3 demandes" 40 "une demande écrite ajoute des vidéos"
+$UI shot 22-demande
+$UI tap-text "Shorts"
+voir "Tuto carton n°5" 10 "le filtre Shorts montre le Short"
+if $UI no-text "Tuto carton n°6"; then ok "le filtre Shorts cache les vidéos classiques"; else echec "le filtre Shorts cache les vidéos classiques"; fi
+$UI shot 23-shorts
+$UI tap-text "Tout"
+
+echo "=== 4. Retrait par un parent"
+admin retirer '{"id":"HOW00000006"}'
+$UI tap-text "Tuto carton n°6"
+voir "Surprends-moi" 30 "une vidéo retirée entre-temps par un parent ne se lit pas (retour à la liste)"
+$UI shot 30-retiree
+
+echo "=== 5. Mises à jour"
+$UI tap-id btnInfo
+voir "Version 0." 10 "la fenêtre À propos affiche la version"
+$UI shot 40-a-propos
+$UI tap-text "Mises à jour"
+voir "la dernière version" 30 "la vérification des mises à jour répond"
+$UI shot 41-maj
+
+echo "=== 6. Plantages"
+adb logcat -d > $SORTIE/logcat.txt
+if grep -q "FATAL EXCEPTION" $SORTIE/logcat.txt; then
+  echec "aucun plantage de l'appli"
+  grep -A 25 "FATAL EXCEPTION" $SORTIE/logcat.txt | head -80 | tee -a $RAPPORT
+else
+  ok "aucun plantage de l'appli"
+fi
+# on ne garde du journal que ce qui concerne l'appli et le lecteur (le reste est énorme)
+grep -iE "gabytube|chromium|AndroidRuntime" $SORTIE/logcat.txt | tail -300 > $SORTIE/journal.txt; rm -f $SORTIE/logcat.txt
+
+echo; echo "===== $ECHECS échec(s) ====="; cat $RAPPORT
+exit $ECHECS
