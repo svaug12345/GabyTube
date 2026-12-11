@@ -1,0 +1,4 @@
+12-11 06:53:30.140  2654  2654 I chromium: [INFO:CONSOLE(148)] "Unrecognized feature: 'web-share'.", source: https://www.youtube.com/s/player/b6fad11a/www-widgetapi.vflset/www-widgetapi.js (148)
+12-11 06:53:30.356  2654  2654 I chromium: [INFO:CONSOLE(0)] "Error with Permissions-Policy header: Unrecognized feature: 'ch-ua-form-factors'.", source:  (0)
+12-11 06:53:32.690  2654  2654 W GabyTube: Le lecteur YouTube signale une erreur : VIDEO_NOT_PLAYABLE_IN_EMBEDDED_PLAYER (vidéo aqz-KE-bpKQ)
+12-11 06:53:34.844  2654  2654 I chromium: [INFO:CONSOLE(1)] "Failed to create WebGPU Context Provider", source:  (1)

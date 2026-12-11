@@ -1,0 +1,34 @@
+OK     premier lancement : la fenêtre du code s'affiche
+OK     un mauvais code est refusé par le serveur
+OK     avec le bon code, la liste s'affiche
+OK     une vidéo jamais ouverte porte l'étiquette Nouveau
+OK     le nombre de demandes restantes est affiché
+OK     l'écran Idées montre les tuiles des thèmes
+OK     la touche Retour referme l'écran Idées
+OK     toucher une vidéo ouvre le lecteur
+NON VERIFIE  lecture, pause et fin de vidéo : YouTube bloque les serveurs de GitHub (à essayer sur un vrai téléphone)
+OK     si YouTube refuse la vidéo, l'appli l'explique
+OK     retour à la liste
+OK     l'étiquette Nouveau disparaît une fois la vidéo ouverte
+OK     Surprends-moi ajoute des vidéos
+OK     après une demande, l'écran Idées se referme
+OK     le compteur de demandes descend
+OK     une demande écrite ajoute des vidéos
+OK     le compteur descend encore
+OK     glisser une vidéo la masque
+OK     la vidéo masquée quitte la liste
+OK     le bouton Masquées permet de la revoir
+OK     l'œil la remet dans la liste
+OK     le bouton Masquées disparaît quand il n'y a plus rien de masqué
+OK     la rubrique J'aime réunit la vidéo aimée et celle poussée par un parent
+OK     la boîte des J'aime parents apparaît
+OK     une vidéo retirée entre-temps par un parent ne se lit pas (retour à la liste)
+OK     toucher une tuile montre les idées du thème
+OK     « Trouver d'autres idées » ajoute des idées proposées par l'IA
+OK     toucher un sous-thème lance une demande
+OK     le petit dossier d'une vidéo aimée propose les boîtes
+OK     la rubrique J'aime montre les boîtes et leur contenu
+OK     le pouce vers le bas demande confirmation
+OK     la fenêtre À propos affiche la version
+OK     la vérification des mises à jour répond
+OK     aucun plantage de l'appli
