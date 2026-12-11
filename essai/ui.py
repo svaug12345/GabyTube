@@ -21,7 +21,7 @@ def adb(*args, binaire=False):
     r = subprocess.run(["adb", *args], capture_output=True, timeout=60)
     return r.stdout if binaire else r.stdout.decode("utf-8", "replace")
 
-def ecran():
+def ecran(essais_anr=3):
     """Liste des éléments à l'écran : texte, identifiant, rectangle. (uiautomator = l'outil d'Android pour ça)"""
     for _ in range(4):
         xml = adb("exec-out", "uiautomator", "dump", "/dev/tty")
@@ -37,6 +37,13 @@ def ecran():
         x1, y1, x2, y2 = map(int, b.groups())
         texte = attr.get("text", "").replace("&apos;", "'").replace("&quot;", '"').replace("&amp;", "&").replace("&#10;", "\n")
         noeuds.append({"texte": texte, "id": attr.get("resource-id", "").split("/")[-1], "x": (x1 + x2) // 2, "y": (y1 + y2) // 2, "droite": x2})
+    # L'émulateur de GitHub est lent : Android affiche parfois « … isn't responding » par-dessus l'appli.
+    # On touche « Wait » et on relit l'écran, sinon tout le scénario échouerait pour rien.
+    attendre_btn = next((n for n in noeuds if n["id"] == "aerr_wait"), None)
+    if attendre_btn and essais_anr > 0:
+        adb("shell", "input", "tap", str(attendre_btn["x"]), str(attendre_btn["y"]))
+        time.sleep(2)
+        return ecran(essais_anr - 1)
     return noeuds
 
 def chercher(texte=None, ident=None):
