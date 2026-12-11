@@ -17,6 +17,8 @@ Propriétaire : Sébastien (svaug12345). Tout est en français : code, commentai
 - `app/` : `MainActivity` (grille + demande d'idées), `PlayerActivity` (lecteur verrouillé : `YouTubePlayerView`
   de la bibliothèque android-youtube-player 13.1.0 sous un « voile » qui attrape tous les touchers, commandes maison),
   `Serveur.kt` (appels HTTP), `MisesAJour.kt` (release GitHub → téléchargement → installateur).
+  `Themes.kt` (thèmes et sous-thèmes proposés). Statuts d'une vidéo côté serveur : visible, sortie (limite),
+  retiree (parent), ecartee (« Je n'aime pas » de Gaby). Table `coeurs` : les J'aime et leur boîte.
 - `serveur/` : Cloudflare Worker `gabytube` (`src/index.js` + page parents `src/admin.html`) et base D1 `gabytube`
   (id `01f81bd5-b938-424f-b59c-776f53c5168f`). En ligne sur https://gabytube.sebastien-vaug.workers.dev
   (`/api/sante` pour vérifier, `/admin` pour la page parents).

@@ -200,7 +200,7 @@ function afficher() {
   const contenu = $('#contenu');
   if (onglet === 'visibles') contenu.replaceChildren(blocAjout(), ...listeVideos(visibles, 'Aucune vidéo pour l\'instant.'));
   if (onglet === 'anciennes') contenu.replaceChildren(
-    el('p', { class: 'meta', style: 'margin:0 0 4px' }, 'Les vidéos que Gaby a eues dans sa liste et qui n\'y sont plus : sorties par la limite, ou retirées par toi.'),
+    el('p', { class: 'meta', style: 'margin:0 0 4px' }, 'Les vidéos que Gaby a eues dans sa liste et qui n\'y sont plus : sorties par la limite, écartées par Gaby, ou retirées par toi.'),
     ...listeVideos(anciennes, 'Rien ici pour l\'instant.'));
   if (onglet === 'demandes') contenu.replaceChildren(...listeDemandes());
   if (onglet === 'reglages') contenu.replaceChildren(...blocReglages());
@@ -236,8 +236,9 @@ function listeVideos(videos, texteVide) {
         el('div', { class: 'meta' },
           v.statut === 'retiree' && el('span', { class: 'badge retiree' }, 'Retirée'),
           v.statut === 'sortie' && el('span', { class: 'badge' }, 'Sortie de la liste'),
+          v.statut === 'ecartee' && el('span', { class: 'badge' }, 'Écartée par Gaby'),
           v.short ? el('span', { class: 'badge' }, 'Short') : null,
-          v.aime ? el('span', { class: 'badge' }, '♥ Gaby aime') : null,
+          v.aime ? el('span', { class: 'badge' }, '♥ Gaby aime' + (v.boite ? ' · ' + v.boite : '')) : null,
           [v.chaine, duree(v.duree)].filter(Boolean).join(' · ')),
         el('div', { class: 'meta' }, 'Ajoutée le ' + quand(v.ajoutee_le) + (v.demande ? ' · ' + (v.origine === 'parent' ? v.demande : 'demande « ' + v.demande + ' »') : '')),
         el('div', { class: 'meta' }, v.vues ? 'Ouverte ' + v.vues + ' fois, la dernière le ' + quand(v.vue_le) : 'Jamais ouverte'),

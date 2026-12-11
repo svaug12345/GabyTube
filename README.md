@@ -39,6 +39,16 @@ Une vidéo aimée ne sort plus de la liste (elle compte quand même dans les 50)
 une place par demande est réservée à une chaîne qu'elle aime (la moitié des places pour « Surprends-moi »),
 et « Surprends-moi » repart une fois sur deux d'une envie qui lui a déjà plu. Les parents voient les cœurs dans la page parents.
 
+Dans la rubrique « J'aime », le petit dossier d'une vidéo permet de la ranger dans une boîte (« À faire », « Déjà fait »,
+ou une boîte qu'elle crée) ; les boîtes apparaissent en haut de la rubrique.
+
+## « Je n'aime pas », thèmes et taille des miniatures
+
+- Le pouce vers le bas (grille et lecteur) fait disparaître une vidéo après confirmation. Elle n'est plus jamais proposée,
+  mais reste dans la page parents (onglet Anciennes, « Écartée par Gaby »), d'où on peut la remettre.
+- Le bouton « Thèmes » ouvre une liste de thèmes et de sous-thèmes (`app/.../Themes.kt`) ; en toucher un lance une demande.
+- Le bouton grille, en haut à droite, alterne entre 1, 2 et 3 miniatures par ligne.
+
 ## Le lecteur verrouillé
 
 La vidéo est jouée par le lecteur officiel de YouTube, mais une vue transparente posée par-dessus attrape tous les doigts :

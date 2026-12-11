@@ -106,6 +106,32 @@ $UI tap-text "Tuto carton n°6"
 voir "Surprends-moi" 30 "une vidéo retirée entre-temps par un parent ne se lit pas (retour à la liste)"
 $UI shot 30-retiree
 
+echo "=== 4 bis. Thèmes, boîtes, je n'aime pas, taille des miniatures"
+$UI tap-text "Thèmes"
+voir "Fils et tissu" 10 "le panneau des thèmes s'ouvre"
+$UI shot 31-themes
+$UI tap-text "kirigami"
+voir "Encore 2 demandes" 40 "toucher un sous-thème lance une demande"
+$UI tap-id coeur; sleep 2
+$UI tap-id rangement
+voir "Nouvelle boîte" 10 "le petit dossier d'une vidéo aimée propose les boîtes"
+$UI tap-text "À faire"; sleep 2
+$UI tap-text "J'aime"
+voir "À faire (1)" 10 "la rubrique J'aime montre les boîtes et leur contenu"
+$UI shot 32-boites
+$UI tap-text "Tout"
+AVANT=$(python3 essai/ui.py count-id pouce)
+$UI tap-id pouce
+voir "disparaître" 10 "le pouce vers le bas demande confirmation"
+$UI shot 33-je-n-aime-pas
+$UI tap-text "Oui, l'enlever"; sleep 3
+$UI shot 34-apres
+$UI tap-id btnVue; sleep 2
+$UI shot 35-petites
+if [ "$(python3 essai/ui.py count-id coeur)" -gt "$AVANT" ]; then ok "le bouton de taille passe à 3 miniatures par ligne"; else echec "le bouton de taille passe à 3 miniatures par ligne"; fi
+$UI tap-id btnVue; sleep 2
+$UI shot 36-grandes
+
 echo "=== 5. Mises à jour"
 $UI tap-id btnInfo
 voir "Version 0." 10 "la fenêtre À propos affiche la version"

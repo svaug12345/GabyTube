@@ -23,7 +23,7 @@
 
 import PAGE_ADMIN from './admin.html';
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 
 // Réglages par défaut (modifiables ensuite depuis la page parents)
 const REGLAGES_DEFAUT = {
@@ -117,6 +117,8 @@ function nettoyer(texte) {
 //    'visible'  → Gaby la voit dans l'appli
 //    'sortie'   → poussée dehors par la limite de 50 (elle reste dans l'historique)
 //    'retiree'  → retirée par un parent : elle ne reviendra JAMAIS par une recherche
+//    'ecartee'  → écartée par Gaby (« Je n'aime pas ») : elle ne reviendra pas non plus,
+//                 mais les parents la voient encore et peuvent la remettre
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS videos (
@@ -156,6 +158,9 @@ let schemaPret = false; // gardé en mémoire tant que le Worker reste « chaud 
 async function preparerBase(db) {
   if (schemaPret) return;
   await db.batch(SCHEMA.map((sql) => db.prepare(sql)));
+  // Colonne ajoutée en v0.3.0 : la « boîte » où Gaby range une vidéo aimée.
+  // SQLite ne sait pas dire « ajoute la colonne si elle manque » : on essaie, et si elle existe déjà l'erreur est ignorée.
+  try { await db.prepare('ALTER TABLE coeurs ADD COLUMN boite TEXT').run(); } catch { /* déjà là */ }
   schemaPret = true;
 }
 
@@ -173,7 +178,7 @@ async function lireReglages(db) {
 async function videosVisibles(db) {
   const { results } = await db
     .prepare(`SELECT v.id, v.titre, v.chaine, v.duree, v.short, v.ajoutee_le,
-                     (c.id IS NOT NULL) AS aime
+                     (c.id IS NOT NULL) AS aime, c.boite
               FROM videos v LEFT JOIN coeurs c ON c.id = v.id
               WHERE v.statut = 'visible' ORDER BY v.ajoutee_le DESC, v.id`)
     .all();
@@ -492,8 +497,36 @@ async function routeAime(requete, env) {
   if (deja.n >= reglages.max_coeurs) {
     return erreur(409, 'trop_de_coeurs', `Tu as déjà ${deja.n} vidéos en « J'aime ». Enlève un cœur pour en mettre un nouveau.`);
   }
-  await env.DB.prepare('INSERT OR REPLACE INTO coeurs (id, date) VALUES (?1, ?2)').bind(video.id, Date.now()).run();
+  // « ON CONFLICT DO NOTHING » : si le cœur existe déjà, on ne touche à rien (il garde sa boîte)
+  await env.DB.prepare('INSERT INTO coeurs (id, date) VALUES (?1, ?2) ON CONFLICT(id) DO NOTHING').bind(video.id, Date.now()).run();
   return json({ ok: true, aime: true });
+}
+
+/**
+ * POST /api/ranger — Gaby range une vidéo aimée dans une boîte (« À faire », « Déjà fait »…).
+ * Une boîte n'est qu'un nom écrit sur le cœur ; un nom vide = la vidéo n'est plus rangée.
+ */
+async function routeRanger(requete, env) {
+  const corps = await requete.json().catch(() => ({}));
+  const boite = nettoyer(corps.boite).slice(0, 30);
+  const r = await env.DB.prepare('UPDATE coeurs SET boite = ?1 WHERE id = ?2').bind(boite || null, corps.id || '').run();
+  if (!r.meta.changes) return erreur(404, 'absente', "Il faut d'abord mettre un cœur à cette vidéo.");
+  return json({ ok: true, boite });
+}
+
+/**
+ * POST /api/ecarter — Gaby n'aime pas une vidéo : elle disparaît de sa liste et ne sera plus proposée.
+ * Elle reste dans l'historique des parents, qui peuvent la remettre.
+ */
+async function routeEcarter(requete, env) {
+  const corps = await requete.json().catch(() => ({}));
+  const r = await env.DB
+    .prepare(`UPDATE videos SET statut = 'ecartee', sortie_le = ?1 WHERE id = ?2 AND statut = 'visible'`)
+    .bind(Date.now(), corps.id || '')
+    .run();
+  if (!r.meta.changes) return erreur(404, 'absente', "Cette vidéo n'est plus dans la liste.");
+  await env.DB.prepare('DELETE FROM coeurs WHERE id = ?1').bind(corps.id).run();
+  return json({ ok: true });
 }
 
 // ---------------------------------------------------------------------------
@@ -504,7 +537,7 @@ async function routeAime(requete, env) {
 async function routeAdminEtat(env) {
   const videos = await env.DB
     .prepare(`SELECT v.id, v.titre, v.chaine, v.chaine_id, v.duree, v.short, v.demande, v.origine, v.statut,
-                     v.ajoutee_le, v.sortie_le, v.vues, v.vue_le, (c.id IS NOT NULL) AS aime
+                     v.ajoutee_le, v.sortie_le, v.vues, v.vue_le, (c.id IS NOT NULL) AS aime, c.boite
               FROM videos v LEFT JOIN coeurs c ON c.id = v.id
               ORDER BY v.ajoutee_le DESC, v.id LIMIT 1000`)
     .all();
@@ -712,6 +745,8 @@ export default {
       if (chemin === '/api/demande' && methode === 'POST') return routeDemande(requete, env);
       if (chemin === '/api/vue' && methode === 'POST') return routeVue(requete, env);
       if (chemin === '/api/aime' && methode === 'POST') return routeAime(requete, env);
+      if (chemin === '/api/ranger' && methode === 'POST') return routeRanger(requete, env);
+      if (chemin === '/api/ecarter' && methode === 'POST') return routeEcarter(requete, env);
       return erreur(404, 'inconnu', 'Adresse inconnue.');
     } catch (e) {
       // Filet de sécurité : une panne imprévue donne une erreur propre plutôt qu'une page blanche

@@ -9,6 +9,14 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.graphics.Color
+import android.graphics.Typeface
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.core.widget.NestedScrollView
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
@@ -37,7 +45,13 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var b: ActivityMainBinding
     private val reglages by lazy { getSharedPreferences("gabytube", Context.MODE_PRIVATE) }
-    private val adaptateur = VideoAdapter(auClic = { ouvrir(it) }, auCoeur = { basculerCoeur(it) })
+    private val adaptateur = VideoAdapter(
+        auClic = { ouvrir(it) },
+        auCoeur = { basculerCoeur(it) },
+        auPouce = { ecarter(it) },
+        auRangement = { choisirBoite(it) },
+    )
+    private var boiteChoisie: String? = null        // la boîte affichée dans la rubrique J'aime (null = toutes)
 
     private var toutes: List<Video> = emptyList()   // la liste complète reçue du serveur
     private var reste = 0                           // demandes encore possibles aujourd'hui
@@ -58,6 +72,16 @@ class MainActivity : AppCompatActivity() {
         get() = reglages.getStringSet("ouvertes", emptySet()) ?: emptySet()
         set(valeur) = reglages.edit().putStringSet("ouvertes", valeur).apply()
 
+    /** Nombre de miniatures par ligne : 1 (grandes), 2 (moyennes) ou 3 (petites). */
+    private var colonnes: Int
+        get() = reglages.getInt("colonnes", 2).coerceIn(1, 3)
+        set(valeur) = reglages.edit().putInt("colonnes", valeur).apply()
+
+    /** Les boîtes que Gaby a créées elle-même (en plus de « À faire » et « Déjà fait »). */
+    private var boitesPerso: Set<String>
+        get() = reglages.getStringSet("boites", emptySet()) ?: emptySet()
+        set(valeur) = reglages.edit().putStringSet("boites", valeur).apply()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // L'appli dessine jusqu'aux bords de l'écran (obligatoire sur Android 15+).
@@ -76,10 +100,16 @@ class MainActivity : AppCompatActivity() {
             WindowInsetsCompat.CONSUMED
         }
 
-        // La grille : 2 colonnes sur un téléphone, davantage si l'écran est large
-        val colonnes = (resources.configuration.screenWidthDp / 180).coerceIn(2, 5)
+        // La grille : le bouton en haut à droite fait tourner entre 1, 2 et 3 miniatures par ligne
         b.liste.layoutManager = GridLayoutManager(this, colonnes)
         b.liste.adapter = adaptateur
+        adaptateur.compact = colonnes >= 3
+        b.btnVue.setOnClickListener {
+            colonnes = if (colonnes >= 3) 1 else colonnes + 1
+            (b.liste.layoutManager as GridLayoutManager).spanCount = colonnes
+            adaptateur.compact = colonnes >= 3
+        }
+        b.btnThemes.setOnClickListener { montrerThemes() }
 
         b.rafraichir.setOnRefreshListener { charger() }
         b.filtres.setOnCheckedStateChangeListener { _, _ -> afficher() }
@@ -141,9 +171,13 @@ class MainActivity : AppCompatActivity() {
         val visibles = when (b.filtres.checkedChipId) {
             R.id.chipVideos -> toutes.filter { !it.short }
             R.id.chipShorts -> toutes.filter { it.short }
-            R.id.chipAimees -> toutes.filter { it.aime }
+            R.id.chipAimees -> toutes.filter { it.aime && (boiteChoisie == null || it.boite == boiteChoisie) }
             else -> toutes
         }
+        // Les boîtes n'apparaissent que dans la rubrique J'aime
+        val dansAimees = b.filtres.checkedChipId == R.id.chipAimees
+        b.zoneBoites.isVisible = dansAimees
+        if (dansAimees) dessinerBoites()
         val dejaOuvertes = ouvertes
         adaptateur.submitList(visibles.map { Ligne(it, it.id !in dejaOuvertes) }) {
             if (remonter) b.liste.scrollToPosition(0)   // les nouvelles vidéos sont en haut
@@ -152,7 +186,8 @@ class MainActivity : AppCompatActivity() {
         b.vide.setText(
             when {
                 toutes.isEmpty() -> R.string.liste_vide
-                b.filtres.checkedChipId == R.id.chipAimees -> R.string.aimees_vide
+                dansAimees && boiteChoisie != null -> R.string.boite_vide
+                dansAimees -> R.string.aimees_vide
                 else -> R.string.filtre_vide
             }
         )
@@ -185,6 +220,158 @@ class MainActivity : AppCompatActivity() {
                 expliquer(it)
             }
         }
+    }
+
+    // ------------------------------------------------------------------ je n'aime pas
+
+    /** Gaby touche le pouce vers le bas : on demande confirmation, puis la vidéo disparaît pour de bon. */
+    private fun ecarter(video: Video) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.ecarter_titre)
+            .setMessage(R.string.ecarter_message)
+            .setNegativeButton(R.string.ecarter_non, null)
+            .setPositiveButton(R.string.ecarter_oui) { _, _ ->
+                toutes = toutes.filter { it.id != video.id }   // elle part tout de suite de l'écran
+                afficher()
+                lifecycleScope.launch {
+                    val resultat = withContext(Dispatchers.IO) { runCatching { Serveur.ecarter(code, video.id) } }
+                    resultat.onFailure {
+                        expliquer(it)
+                        charger()   // le serveur n'a pas suivi : on réaffiche la vraie liste
+                    }
+                }
+            }
+            .show()
+    }
+
+    // ------------------------------------------------------------------ les boîtes de la rubrique J'aime
+
+    /** Tous les noms de boîtes : les deux de départ, celles créées par Gaby, celles déjà utilisées. */
+    private fun nomsBoites(): List<String> =
+        (listOf(getString(R.string.boite_a_faire), getString(R.string.boite_deja_fait)) +
+            boitesPerso.sorted() + toutes.mapNotNull { it.boite }).distinct()
+
+    /** Dessine la rangée de puces « Toutes · À faire · Déjà fait · … » avec le nombre de vidéos de chacune. */
+    private fun dessinerBoites() {
+        val aimees = toutes.filter { it.aime }
+        if (boiteChoisie != null && boiteChoisie !in nomsBoites()) boiteChoisie = null
+        b.boites.removeAllViews()
+        val choix: List<String?> = listOf<String?>(null) + nomsBoites()
+        for (nom in choix) {
+            val nombre = if (nom == null) aimees.size else aimees.count { it.boite == nom }
+            val puce = Chip(this)
+            puce.text = "${nom ?: getString(R.string.boite_toutes)} ($nombre)"
+            puce.isCheckable = true
+            puce.isChecked = nom == boiteChoisie
+            puce.setOnClickListener {
+                boiteChoisie = nom
+                afficher()
+            }
+            b.boites.addView(puce)
+        }
+    }
+
+    /** Gaby touche le petit dossier d'une vidéo aimée : elle choisit la boîte. */
+    private fun choisirBoite(video: Video) {
+        val noms = nomsBoites()
+        val choix = noms + getString(R.string.nouvelle_boite) + getString(R.string.sans_boite)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.ranger_titre)
+            .setItems(choix.toTypedArray()) { _, i ->
+                when {
+                    i < noms.size -> ranger(video, noms[i])
+                    i == noms.size -> nouvelleBoite(video)
+                    else -> ranger(video, "")
+                }
+            }
+            .show()
+    }
+
+    /** Petite fenêtre pour donner un nom à une nouvelle boîte, puis y ranger la vidéo. */
+    private fun nouvelleBoite(video: Video) {
+        val champ = EditText(this).apply {
+            hint = getString(R.string.nom_boite)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            isSingleLine = true
+        }
+        val marge = (24 * resources.displayMetrics.density).toInt()
+        val boite = FrameLayout(this).apply {
+            setPadding(marge, marge / 3, marge, 0)
+            addView(champ)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.nouvelle_boite)
+            .setView(boite)
+            .setNegativeButton(R.string.fermer, null)
+            .setPositiveButton(R.string.valider) { _, _ ->
+                val nom = champ.text.toString().trim().take(30)
+                if (nom.isNotEmpty()) {
+                    boitesPerso = boitesPerso + nom
+                    ranger(video, nom)
+                }
+            }
+            .show()
+    }
+
+    /** Range la vidéo (texte vide = la sortir de sa boîte) : à l'écran tout de suite, puis sur le serveur. */
+    private fun ranger(video: Video, nom: String) {
+        val avant = video.boite
+        marquerBoite(video.id, nom.ifEmpty { null })
+        lifecycleScope.launch {
+            val resultat = withContext(Dispatchers.IO) { runCatching { Serveur.ranger(code, video.id, nom) } }
+            resultat.onFailure {
+                marquerBoite(video.id, avant)
+                expliquer(it)
+            }
+        }
+    }
+
+    private fun marquerBoite(id: String, nom: String?) {
+        toutes = toutes.map { if (it.id == id) it.copy(boite = nom) else it }
+        afficher()
+    }
+
+    // ------------------------------------------------------------------ les thèmes
+
+    /**
+     * Ouvre un panneau qui monte du bas de l'écran, avec les thèmes et leurs sous-thèmes.
+     * Toucher un sous-thème lance une demande d'idées, exactement comme si Gaby l'avait tapé.
+     */
+    private fun montrerThemes() {
+        val panneau = BottomSheetDialog(this)
+        val marge = (16 * resources.displayMetrics.density).toInt()
+        val colonne = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(marge, marge, marge, marge)
+        }
+        colonne.addView(TextView(this).apply {
+            text = getString(R.string.themes_titre)
+            textSize = 20f
+            setTypeface(typeface, Typeface.BOLD)
+        })
+        for ((theme, sousThemes) in Themes.LISTE) {
+            colonne.addView(TextView(this).apply {
+                text = theme
+                textSize = 15f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.teal))
+                setPadding(0, marge, 0, marge / 4)
+            })
+            val groupe = ChipGroup(this)
+            for (sousTheme in sousThemes) {
+                val puce = Chip(this)
+                puce.text = sousTheme
+                puce.setOnClickListener {
+                    panneau.dismiss()
+                    demander(sousTheme)
+                }
+                groupe.addView(puce)
+            }
+            colonne.addView(groupe)
+        }
+        // NestedScrollView : la liste est longue, elle défile à l'intérieur du panneau
+        panneau.setContentView(NestedScrollView(this).apply { addView(colonne) })
+        panneau.show()
     }
 
     /** Change le cœur d'une vidéo dans la liste gardée en mémoire, puis redessine. */

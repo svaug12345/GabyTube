@@ -20,6 +20,7 @@ import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import coil.load
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants.PlayerError
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants.PlayerState
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
@@ -187,6 +188,7 @@ class PlayerActivity : AppCompatActivity() {
 
         b.btnRetour.setOnClickListener { finish() }
         b.btnCoeur.setOnClickListener { basculerCoeur() }
+        b.btnPouce.setOnClickListener { ecarter() }
         b.btnFin.setOnClickListener { finish() }
 
         b.btnCentre.setOnClickListener {
@@ -221,6 +223,27 @@ class PlayerActivity : AppCompatActivity() {
             requestedOrientation =
                 if (paysage) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         }
+    }
+
+    /** « Je n'aime pas » depuis le lecteur : confirmation, puis la vidéo quitte la liste et le lecteur se ferme. */
+    private fun ecarter() {
+        minuteur.removeCallbacks(masquer)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.ecarter_titre)
+            .setMessage(R.string.ecarter_message)
+            .setNegativeButton(R.string.ecarter_non) { _, _ -> programmerMasquage() }
+            .setPositiveButton(R.string.ecarter_oui) { _, _ ->
+                lecteur?.pause()
+                val code = getSharedPreferences("gabytube", Context.MODE_PRIVATE).getString("code", "") ?: ""
+                lifecycleScope.launch {
+                    val resultat = withContext(Dispatchers.IO) { runCatching { Serveur.ecarter(code, idVideo) } }
+                    if (resultat.isFailure) {
+                        Toast.makeText(this@PlayerActivity, R.string.pas_de_connexion, Toast.LENGTH_LONG).show()
+                    }
+                    finish()   // l'écran principal relit la liste à notre retour
+                }
+            }
+            .show()
     }
 
     /** Le cœur du lecteur : plein et teal si la vidéo est aimée, vide et blanc sinon. */

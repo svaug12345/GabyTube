@@ -15,6 +15,7 @@ data class Video(
     val duree: Int,        // en secondes (0 = inconnue)
     val short: Boolean,    // true = vidéo verticale « Short »
     val aime: Boolean,     // true = Gaby a mis un cœur
+    val boite: String?,    // la boîte où elle a rangé cette vidéo aimée (null = pas rangée)
     val ajouteeLe: Long,
 ) {
     /** Petite image pour la grille (YouTube la fournit pour chaque vidéo). */
@@ -99,6 +100,16 @@ object Serveur {
         appeler(code, "aime", JSONObject().put("id", id).put("aime", aime))
     }
 
+    /** Range une vidéo aimée dans une boîte (texte vide = la sortir de sa boîte). */
+    fun ranger(code: String, id: String, boite: String) {
+        appeler(code, "ranger", JSONObject().put("id", id).put("boite", boite))
+    }
+
+    /** « Je n'aime pas » : la vidéo quitte la liste et ne sera plus proposée. */
+    fun ecarter(code: String, id: String) {
+        appeler(code, "ecarter", JSONObject().put("id", id))
+    }
+
     /** Transforme le JSON du serveur en objets Kotlin. */
     private fun lire(json: JSONObject): Liste {
         val videos = mutableListOf<Video>()
@@ -113,6 +124,8 @@ object Serveur {
                     duree = v.optInt("duree"),
                     short = v.optInt("short") == 1,
                     aime = v.optInt("aime") == 1,
+                    // isNull : en JSON, « pas de boîte » arrive sous la forme null
+                    boite = if (v.isNull("boite")) null else v.optString("boite").ifEmpty { null },
                     ajouteeLe = v.optLong("ajoutee_le"),
                 )
             }

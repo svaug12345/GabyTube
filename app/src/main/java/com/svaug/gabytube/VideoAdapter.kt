@@ -1,6 +1,7 @@
 package com.svaug.gabytube
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
@@ -27,7 +28,21 @@ fun formatDuree(secondes: Int): String =
 class VideoAdapter(
     private val auClic: (Video) -> Unit,    // Gaby touche la vidéo
     private val auCoeur: (Video) -> Unit,   // Gaby touche le cœur
+    private val auPouce: (Video) -> Unit,   // Gaby touche le pouce vers le bas
+    private val auRangement: (Video) -> Unit, // Gaby touche le petit dossier
 ) : ListAdapter<Ligne, VideoAdapter.Case>(DIFFERENCES) {
+
+    /**
+     * Vue « petites miniatures » (3 par ligne) : il n'y a plus la place pour tout,
+     * donc on cache le nom de la chaîne et le dossier, et on réduit le titre.
+     */
+    var compact = false
+        set(valeur) {
+            if (field != valeur) {
+                field = valeur
+                notifyDataSetChanged()   // toutes les cases doivent être redessinées
+            }
+        }
 
     class Case(val b: ItemVideoBinding) : RecyclerView.ViewHolder(b.root)
 
@@ -52,6 +67,16 @@ class VideoAdapter(
             coeur.setColorFilter(ContextCompat.getColor(root.context, if (video.aime) R.color.teal else R.color.encre_douce))
             coeur.contentDescription = root.context.getString(if (video.aime) R.string.ne_plus_aimer else R.string.aimer)
             coeur.setOnClickListener { auCoeur(video) }
+            pouce.setOnClickListener { auPouce(video) }
+
+            // Le dossier n'existe que pour une vidéo aimée ; il est teal quand elle est rangée dans une boîte
+            rangement.isVisible = video.aime && !compact
+            rangement.setColorFilter(ContextCompat.getColor(root.context, if (video.boite != null) R.color.teal else R.color.encre_douce))
+            rangement.setOnClickListener { auRangement(video) }
+
+            // INVISIBLE (et pas GONE) : le texte garde sa place, les boutons restent calés à droite
+            chaine.visibility = if (compact) View.INVISIBLE else View.VISIBLE
+            titre.textSize = if (compact) 12f else 14f
         }
     }
 

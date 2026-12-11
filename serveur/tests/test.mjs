@@ -277,6 +277,35 @@ try {
     assert.equal(e.videos.find((v) => v.id === aimee).aime, 0);
   });
 
+  await test('boîtes : Gaby range une vidéo aimée, la boîte survit à un nouveau clic sur le cœur', async () => {
+    const aimee = (await app('videos')).videos[0].id;
+    assert.equal((await app('ranger', { id: aimee, boite: 'À faire' })).statut, 404); // pas de cœur → pas de boîte
+    await app('aime', { id: aimee, aime: true });
+    const r = await app('ranger', { id: aimee, boite: '  À faire  ' });
+    assert.equal(r.boite, 'À faire');
+    await app('aime', { id: aimee, aime: true });
+    assert.equal((await app('videos')).videos.find((v) => v.id === aimee).boite, 'À faire');
+    assert.equal((await admin('etat')).videos.find((v) => v.id === aimee).boite, 'À faire');
+    await app('ranger', { id: aimee, boite: '' });
+    assert.equal((await app('videos')).videos.find((v) => v.id === aimee).boite, null);
+  });
+
+  await test('Je n\'aime pas : la vidéo disparaît, ne revient pas, et les parents peuvent la remettre', async () => {
+    const liste = (await app('videos')).videos;
+    const cible = liste[0].id; // elle a un cœur depuis le test précédent
+    assert.equal((await app('ecarter', { id: cible })).statut, 200);
+    assert.equal((await app('ecarter', { id: cible })).statut, 404);
+    assert.ok(!(await app('videos')).videos.some((v) => v.id === cible));
+    const e = await admin('etat');
+    const fiche = e.videos.find((v) => v.id === cible);
+    assert.equal(fiche.statut, 'ecartee');
+    assert.equal(fiche.aime, 0); // le cœur est parti avec
+    const r = await app('demande', { texte: 'attrape-rêves' });
+    assert.ok(!r.ajoutees.includes(cible));
+    await admin('remettre', { id: cible });
+    assert.equal((await app('videos')).videos[0].id, cible);
+  });
+
   await test('l\'historique garde tout ce que Gaby a eu sous les yeux', async () => {
     const e = await admin('etat');
     assert.ok(e.videos.length >= 17);

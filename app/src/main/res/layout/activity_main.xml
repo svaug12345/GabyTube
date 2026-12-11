@@ -43,6 +43,15 @@
             android:textStyle="bold" />
 
         <ImageButton
+            android:id="@+id/btnVue"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/changer_taille"
+            android:src="@drawable/ic_grille"
+            app:tint="?attr/colorOnSurfaceVariant" />
+
+        <ImageButton
             android:id="@+id/btnInfo"
             android:layout_width="48dp"
             android:layout_height="48dp"
@@ -107,6 +116,22 @@
             android:layout_height="wrap_content"
             android:text="@string/filtre_aimees" />
     </com.google.android.material.chip.ChipGroup>
+
+    <!-- Les boîtes de la rubrique J'aime (visibles seulement dans cette rubrique) ; les puces sont créées par le code -->
+    <HorizontalScrollView
+        android:id="@+id/zoneBoites"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/boites"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="12dp"
+            app:singleLine="true" />
+    </HorizontalScrollView>
 
     <!-- La grille des vidéos (prend toute la place restante) -->
     <FrameLayout
@@ -203,6 +228,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/surprise" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnThemes"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/themes" />
 
             <TextView
                 android:id="@+id/reste"
