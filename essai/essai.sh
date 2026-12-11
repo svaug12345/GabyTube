@@ -106,7 +106,7 @@ idees; voir "Encore 3 demandes" 10 "le compteur descend encore"; $UI tap-id btnO
 $UI shot 22-demande
 
 echo "=== 3 a. Masquer d'un glissement"
-$UI swipe-gauche; sleep 2
+$UI swipe-gauche
 voir "Vidéo masquée" 5 "glisser une vidéo la masque"
 if $UI no-text "Tuto carton n°9"; then ok "la vidéo masquée quitte la liste"; else echec "la vidéo masquée quitte la liste"; fi
 $UI shot 23-masquee
