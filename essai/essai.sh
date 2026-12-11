@@ -16,7 +16,16 @@ mkdir -p $SORTIE
 ECHECS=0
 
 ok()    { echo "OK     $1" | tee -a $RAPPORT; }
-echec() { echo "ECHEC  $1" | tee -a $RAPPORT; ECHECS=$((ECHECS + 1)); $UI dump "echec-$ECHECS"; $UI shot "echec-$ECHECS"; }
+echec() {
+  echo "ECHEC  $1" | tee -a $RAPPORT; ECHECS=$((ECHECS + 1)); $UI dump "echec-$ECHECS"; $UI shot "echec-$ECHECS"
+  # Si l'appli n'est plus à l'écran, on note pourquoi (plantage ?) et on la relance pour ne pas fausser toute la suite
+  if ! adb shell dumpsys activity activities | grep "ResumedActivity" | grep -q "$PKG"; then
+    echo "       (l'appli n'était plus à l'écran : relancée)" | tee -a $RAPPORT
+    adb logcat -d | grep -B 2 -A 30 "FATAL EXCEPTION" | tail -60 > "$SORTIE/echec-$ECHECS-plantage.txt"
+    adb shell dumpsys activity activities | grep "ResumedActivity" >> "$SORTIE/echec-$ECHECS-plantage.txt"
+    adb shell am start -n $PKG/.MainActivity; sleep 4
+  fi
+}
 # voir "texte" délai "ce qu'on vérifie"
 voir()  { if $UI wait-text "$1" "$2"; then ok "$3"; else echec "$3 (attendu : « $1 »)"; fi; }
 # Déplie la zone de recherche d'idées si elle est repliée
@@ -80,6 +89,7 @@ if $UI no-text "Nouveau"; then ok "l'étiquette Nouveau disparaît une fois la v
 $UI shot 14-retour-liste
 
 # si le lecteur est resté ouvert (échec plus haut), on revient à la liste pour ne pas fausser la suite
+sleep 2
 if adb shell dumpsys activity activities | grep -q "ResumedActivity.*PlayerActivity"; then adb shell input keyevent 4; sleep 2; fi
 
 echo "=== 3. Demandes d'idées"
