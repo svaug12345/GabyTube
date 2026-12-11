@@ -51,10 +51,10 @@ voir "n'est pas le bon" 20 "un mauvais code est refusé par le serveur"
 $UI shot 02-code-refuse
 $UI type "essai-1234"; $UI tap-text "Valider"
 voir "Titre oEmbed" 20 "avec le bon code, la liste s'affiche"
-idees; $UI shot 03a-idees-depliees
-voir "Encore 5 demandes" 10 "le nombre de demandes restantes est affiché"
 voir "Nouveau" 5 "une vidéo jamais ouverte porte l'étiquette Nouveau"
 $UI shot 03-liste
+idees; $UI shot 03a-idees-depliees
+voir "Encore 5 demandes" 10 "le nombre de demandes restantes est affiché"
 
 voir "Fils et tissu" 5 "l'écran Idées montre les tuiles des thèmes"
 fermer

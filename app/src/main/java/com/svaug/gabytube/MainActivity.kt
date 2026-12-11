@@ -501,6 +501,8 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            // Le détail garde la hauteur de l'accueil : sinon le panneau rétrécirait d'un coup
+            p.detail.minimumHeight = p.accueil.height
             p.accueil.visibility = View.GONE
             p.detail.visibility = View.VISIBLE
             p.root.scrollTo(0, 0)
