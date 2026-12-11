@@ -28,8 +28,9 @@ echec() {
 }
 # voir "texte" délai "ce qu'on vérifie"
 voir()  { if $UI wait-text "$1" "$2"; then ok "$3"; else echec "$3 (attendu : « $1 »)"; fi; }
-# Déplie la zone de recherche d'idées si elle est repliée
-idees() { if $UI no-text "Surprends-moi"; then $UI tap-id btnOuvrirIdees; sleep 1; fi; }
+# Ouvre l'écran Idées s'il n'est pas déjà ouvert ; fermer() le referme (touche Retour)
+idees() { if $UI no-text "Surprends-moi"; then $UI tap-id btnOuvrirIdees; sleep 2; fi; }
+fermer() { adb shell input keyevent 4; sleep 1; }
 admin() { curl -s -X POST "http://127.0.0.1:8787/api/admin/$1" -H 'x-admin: admin-essai' -H 'content-type: application/json' -d "$2" > /dev/null; }
 
 # --- Données de départ : une vraie vidéo YouTube ajoutée « par un parent », puis la (fausse) clé de recherche
@@ -55,8 +56,9 @@ voir "Encore 5 demandes" 10 "le nombre de demandes restantes est affiché"
 voir "Nouveau" 5 "une vidéo jamais ouverte porte l'étiquette Nouveau"
 $UI shot 03-liste
 
-$UI tap-id btnOuvrirIdees; sleep 1
-if $UI no-text "Surprends-moi"; then ok "le bouton Idées replie la zone de recherche"; else echec "le bouton Idées replie la zone de recherche"; fi
+voir "Fils et tissu" 5 "l'écran Idées montre les tuiles des thèmes"
+fermer
+if $UI no-text "Surprends-moi"; then ok "la touche Retour referme l'écran Idées"; else echec "la touche Retour referme l'écran Idées"; fi
 
 echo "=== 2. Lecteur"
 $UI tap-text "Titre oEmbed"
@@ -95,14 +97,14 @@ if adb shell dumpsys activity activities | grep -q "ResumedActivity.*PlayerActiv
 echo "=== 3. Demandes d'idées"
 idees; $UI tap-text "Surprends-moi"
 voir "Tuto carton" 40 "Surprends-moi ajoute des vidéos"
-if $UI no-text "Surprends-moi"; then ok "après une demande, la zone de recherche se replie"; else echec "après une demande, la zone de recherche se replie"; fi
+if $UI no-text "Surprends-moi"; then ok "après une demande, l'écran Idées se referme"; else echec "après une demande, l'écran Idées se referme"; fi
 $UI shot 20-surprise
 idees; voir "Encore 4 demandes" 10 "le compteur de demandes descend"
 $UI tap-id champIdee; sleep 1; $UI type "origami"
 $UI shot 21-saisie
 $UI tap-text "Chercher"
 voir "Tuto carton n°9" 40 "une demande écrite ajoute des vidéos"
-idees; voir "Encore 3 demandes" 10 "le compteur descend encore"; $UI tap-id btnOuvrirIdees; sleep 1
+idees; voir "Encore 3 demandes" 10 "le compteur descend encore"; fermer
 $UI shot 22-demande
 
 echo "=== 3 a. Masquer d'un glissement"
@@ -133,14 +135,15 @@ if $UI has-id btnAimees 30; then ok "une vidéo retirée entre-temps par un pare
 $UI shot 30-retiree
 
 echo "=== 4 bis. Thèmes, boîtes, je n'aime pas"
-idees; $UI tap-text "Thèmes"
-voir "Fils et tissu" 10 "le panneau des thèmes s'ouvre"
-if $UI no-text "kirigami"; then ok "les thèmes sont repliés au départ"; else echec "les thèmes sont repliés au départ"; fi
+idees
 $UI shot 31-themes
-$UI tap-text "+ d'idées"
-voir "papier mâché" 20 "« + d'idées » ajoute des sous-thèmes proposés par l'IA"
+$UI tap-text "Carton"
+voir "maison de poupée en carton" 10 "toucher une tuile montre les idées du thème"
+$UI tap-id btnPlusIdees
+voir "papier mâché" 20 "« Trouver d'autres idées » ajoute des idées proposées par l'IA"
 $UI shot 31b-ia
-$UI tap-text "▸ Papier"
+$UI tap-id retourThemes; sleep 1
+$UI tap-text "Papier"
 $UI tap-text "kirigami"
 voir "Tuto carton n°14" 40 "toucher un sous-thème lance une demande"
 $UI tap-id coeur; sleep 2

@@ -8,6 +8,23 @@ package com.svaug.gabytube
  * Le sous-thème est le texte envoyé à la recherche : autant l'écrire comme on le taperait.
  */
 object Themes {
+    /**
+     * L'habillage de chaque thème dans l'écran « Idées » : un émoji et une couleur vive (pour sa tuile).
+     * La couleur s'écrit 0xFFRRVVBB : FF = opaque, puis rouge, vert, bleu en hexadécimal.
+     */
+    val DECOR: Map<String, Pair<String, Int>> = mapOf(
+        "Carton" to ("📦" to 0xFFE8A15A.toInt()),
+        "Papier" to ("✂️" to 0xFF7FC8F8.toInt()),
+        "Fils et tissu" to ("🧶" to 0xFFF58CB1.toInt()),
+        "Déco de chambre" to ("🛏️" to 0xFFB79CF2.toInt()),
+        "Dessin et peinture" to ("🎨" to 0xFFFFD166.toInt()),
+        "Bijoux et accessoires" to ("📿" to 0xFF6EE7C8.toInt()),
+        "Modelage" to ("🏺" to 0xFFF4978E.toInt()),
+        "Récup et nature" to ("🌿" to 0xFF8FD694.toInt()),
+        "Cadeaux et fêtes" to ("🎁" to 0xFFFF7A7A.toInt()),
+        "Jeux et miniatures" to ("🎲" to 0xFF7AA8FF.toInt()),
+    )
+
     val LISTE: List<Pair<String, List<String>>> = listOf(
         "Carton" to listOf(
             "maison de poupée en carton", "décor en carton", "meuble miniature en carton",

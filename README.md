@@ -46,13 +46,13 @@ ou une boîte qu'elle crée) ; les boîtes apparaissent en haut de la rubrique.
 
 - Le pouce vers le bas (grille et lecteur) fait disparaître une vidéo après confirmation. Elle n'est plus jamais proposée,
   mais reste dans la page parents (onglet Anciennes, « Écartée par Gaby »), d'où on peut la remettre.
-- Le bouton « Thèmes » ouvre la liste des thèmes, repliés (`app/.../Themes.kt`) ; toucher un thème montre ses sous-thèmes,
-  en toucher un lance une demande. « + d'idées » demande à une IA (Workers AI de Cloudflare, incluse dans le compte)
-  d'inventer de nouveaux sous-thèmes ; ils sont listés dans la page parents → Réglages, où on peut les supprimer.
+- L'écran « Idées » (les étincelles, en haut) prend tout l'écran : la carte « Surprends-moi ! », une tuile colorée
+  par thème (`app/.../Themes.kt` : nom, émoji, couleur, idées) et le champ « écris ton envie ». Toucher une tuile montre
+  les idées du thème, en toucher une lance une demande. « Trouver d'autres idées » demande à une IA (Workers AI de
+  Cloudflare, incluse dans le compte) d'en inventer ; elles sont listées dans la page parents → Réglages (supprimables).
 - Glisser une vidéo sur le côté la masque (sur ce téléphone seulement, rien n'est supprimé) ; le bouton à l'œil barré,
   en haut, montre les vidéos masquées, où l'œil les remet dans la liste.
-- Les vidéos s'affichent en grand, une par ligne. Le bouton « Idées », en haut, déplie la recherche
-  (« J'ai envie de fabriquer… », « Surprends-moi », « Thèmes ») ; elle se replie après une demande.
+- Les vidéos s'affichent en grand, une par ligne.
 - « J'aime parents » : une vidéo ajoutée par son lien dans la page parents, ou marquée « ♥ Recommander », apparaît
   dans la rubrique J'aime de Gaby (boîte « ♥ Parents ») et ne sort pas de la liste.
 

@@ -12,7 +12,10 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
+import androidx.core.graphics.ColorUtils
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
+import com.svaug.gabytube.databinding.PanneauIdeesBinding
 import android.graphics.Typeface
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -128,14 +131,13 @@ class MainActivity : AppCompatActivity() {
         b.liste.adapter = adaptateur
         adaptateur.colonnes = 1
 
-        // Le bouton « Idées » déplie ou replie la zone de recherche (champ, surprise, thèmes)
-        b.btnOuvrirIdees.setOnClickListener { deplierIdees(!b.panneauDemande.isVisible) }
+        // Les étincelles ouvrent l'écran Idées (surprise, thèmes, recherche)
+        b.btnOuvrirIdees.setOnClickListener { montrerIdees() }
         // « Tirer pour rafraîchir » seulement quand le haut de l'écran est entièrement revenu :
         // sinon le geste se mélangerait avec celui qui fait redescendre le titre et les filtres.
         b.haut.addOnOffsetChangedListener(AppBarLayout.OnOffsetChangedListener { _, decalage ->
             b.rafraichir.isEnabled = decalage == 0
         })
-        b.btnThemes.setOnClickListener { montrerThemes() }
 
         b.rafraichir.setOnRefreshListener { charger() }
         // J'aime et Masquées : un appui montre la vue, un second appui revient à toute la liste
@@ -155,13 +157,6 @@ class MainActivity : AppCompatActivity() {
         }).attachToRecyclerView(b.liste)
         b.btnInfo.setOnClickListener { aPropos() }
         b.bandeauMaj.setOnClickListener { nouvelleVersion?.let { installerMaj(it) } }
-
-        // Demander des idées : bouton, touche « Rechercher » du clavier, ou « Surprends-moi »
-        b.btnIdees.setOnClickListener { demanderIdees() }
-        b.champIdee.setOnEditorActionListener { _, action, _ ->
-            if (action == EditorInfo.IME_ACTION_SEARCH) { demanderIdees(); true } else false
-        }
-        b.btnSurprise.setOnClickListener { demander("") }
 
         majZoneDemande()
         if (code.isEmpty()) demanderCode() else charger()
@@ -432,77 +427,72 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ les thèmes
 
     /**
-     * Ouvre un panneau qui monte du bas de l'écran, avec les thèmes.
-     * Chaque thème est replié : on le touche pour voir ses sous-thèmes. Toucher un sous-thème lance
-     * une demande d'idées. « + d'idées » demande à l'IA d'inventer de nouveaux sous-thèmes pour ce thème.
+     * L'écran « Idées » : un grand panneau qui monte du bas. Il s'ouvre sur l'accueil (la carte Surprise,
+     * les tuiles colorées des thèmes, le champ pour écrire une envie). Toucher une tuile montre les idées
+     * du thème ; en toucher une lance la demande et referme le panneau.
      */
-    private fun montrerThemes() {
-        cacherClavier()   // le clavier de la recherche ne doit pas rester par-dessus le panneau
+    private fun montrerIdees() {
         val panneau = BottomSheetDialog(this)
-        val marge = (16 * resources.displayMetrics.density).toInt()
-        val colonne = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(marge, marge, marge, marge)
+        val p = PanneauIdeesBinding.inflate(layoutInflater)
+        val dp = resources.displayMetrics.density
+
+        p.resteIdees.text = texteReste()
+
+        // Lance une demande et referme le panneau (texte vide = surprise)
+        fun lancer(texte: String) {
+            panneau.dismiss()
+            demander(texte)
         }
-        colonne.addView(TextView(this).apply {
-            text = getString(R.string.themes_titre)
-            textSize = 20f
-            setTypeface(typeface, Typeface.BOLD)
-            setPadding(0, 0, 0, marge / 2)
-        })
 
-        for ((theme, deBase) in Themes.LISTE) {
-            val groupe = ChipGroup(this).apply { visibility = View.GONE }   // replié au départ
+        p.carteSurprise.setOnClickListener { lancer("") }
 
-            // (Re)dessine les puces du thème : celles de l'appli, puis celles ajoutées par l'IA
+        // --- Le champ « écris ton envie » ---
+        fun chercher() {
+            val texte = p.champIdee.text?.toString()?.trim().orEmpty()
+            if (texte.isEmpty()) p.champIdee.error = getString(R.string.ecris_une_envie) else lancer(texte)
+        }
+        p.btnIdees.setOnClickListener { chercher() }
+        p.champIdee.setOnEditorActionListener { _, action, _ ->
+            if (action == EditorInfo.IME_ACTION_SEARCH || action == EditorInfo.IME_NULL) { chercher(); true } else false
+        }
+
+        // --- Le détail d'un thème ---
+        fun ouvrirTheme(theme: String, deBase: List<String>) {
+            val (emoji, couleur) = Themes.DECOR[theme] ?: ("✨" to ContextCompat.getColor(this, R.color.teal))
+            p.emojiTheme.text = emoji
+            p.nomTheme.text = theme
+            p.nomTheme.setTextColor(couleur)
+
+            // (Re)dessine les idées : celles de l'appli, puis celles ajoutées par l'IA
             fun remplir() {
-                groupe.removeAllViews()
-                val tous = (deBase + sousThemesAjoutes.filter { it.first == theme }.map { it.second }).distinct()
-                for (sousTheme in tous) {
+                p.sousThemes.removeAllViews()
+                val toutes = (deBase + sousThemesAjoutes.filter { it.first == theme }.map { it.second }).distinct()
+                for (idee in toutes) {
                     val puce = Chip(this)
-                    puce.text = sousTheme
-                    puce.setOnClickListener {
-                        panneau.dismiss()
-                        demander(sousTheme)
-                    }
-                    groupe.addView(puce)
+                    puce.text = idee
+                    puce.textSize = 15f
+                    puce.chipBackgroundColor = ColorStateList.valueOf(ColorUtils.setAlphaComponent(couleur, 50))
+                    puce.chipStrokeColor = ColorStateList.valueOf(ColorUtils.setAlphaComponent(couleur, 130))
+                    puce.setOnClickListener { lancer(idee) }
+                    p.sousThemes.addView(puce)
                 }
             }
             remplir()
 
-            // La ligne du thème : son nom (on le touche pour déplier) et « + d'idées » à droite
-            val nom = TextView(this).apply {
-                text = "▸ $theme"
-                textSize = 16f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.teal))
-                setPadding(0, marge * 3 / 4, 0, marge * 3 / 4)
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            fun deplier(ouvert: Boolean) {
-                groupe.visibility = if (ouvert) View.VISIBLE else View.GONE
-                nom.text = (if (ouvert) "▾ " else "▸ ") + theme
-            }
-            nom.setOnClickListener { deplier(groupe.visibility != View.VISIBLE) }
-
-            val plus = TextView(this).apply {
-                text = getString(R.string.plus_idees)
-                textSize = 14f
-                setTextColor(ContextCompat.getColorStateList(this@MainActivity, R.color.couleur_lien))
-                setPadding(marge, marge * 3 / 4, 0, marge * 3 / 4)
-            }
-            plus.setOnClickListener {
-                plus.isEnabled = false   // un seul appel à la fois
-                plus.text = getString(R.string.ia_cherche)
-                val existants = (deBase + sousThemesAjoutes.filter { it.first == theme }.map { it.second })
+            // « Trouver d'autres idées » : l'IA invente de nouvelles idées pour ce thème
+            p.btnPlusIdees.isEnabled = true
+            p.btnPlusIdees.text = getString(R.string.plus_idees)
+            p.btnPlusIdees.setOnClickListener {
+                p.btnPlusIdees.isEnabled = false   // un seul appel à la fois
+                p.btnPlusIdees.text = getString(R.string.ia_cherche)
+                val existants = deBase + sousThemesAjoutes.filter { it.first == theme }.map { it.second }
                 lifecycleScope.launch {
                     val resultat = withContext(Dispatchers.IO) { runCatching { Serveur.plusDeSousThemes(code, theme, existants) } }
-                    plus.isEnabled = true
-                    plus.text = getString(R.string.plus_idees)
+                    p.btnPlusIdees.isEnabled = true
+                    p.btnPlusIdees.text = getString(R.string.plus_idees)
                     resultat.onSuccess {
                         sousThemesAjoutes = it
-                        remplir()
-                        deplier(true)
+                        if (p.nomTheme.text == theme) remplir()   // (si Gaby n'a pas changé de thème entre-temps)
                         Toast.makeText(this@MainActivity, R.string.ia_trouve, Toast.LENGTH_SHORT).show()
                     }.onFailure {
                         val message = (it as? ErreurServeur)?.message ?: getString(R.string.pas_de_connexion)
@@ -511,16 +501,56 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            colonne.addView(LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                addView(nom)
-                addView(plus)
-            })
-            colonne.addView(groupe)
+            p.accueil.visibility = View.GONE
+            p.detail.visibility = View.VISIBLE
+            p.root.scrollTo(0, 0)
         }
-        // NestedScrollView : la liste peut dépasser l'écran, elle défile à l'intérieur du panneau
-        panneau.setContentView(NestedScrollView(this).apply { addView(colonne) })
+        p.retourThemes.setOnClickListener {
+            p.detail.visibility = View.GONE
+            p.accueil.visibility = View.VISIBLE
+        }
+
+        // --- Les tuiles des thèmes, deux par ligne ---
+        for (paire in Themes.LISTE.chunked(2)) {
+            val ligne = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for ((theme, deBase) in paire) {
+                val (emoji, couleur) = Themes.DECOR[theme] ?: ("✨" to ContextCompat.getColor(this, R.color.teal))
+                val tuile = MaterialCardView(this).apply {
+                    radius = 18 * dp
+                    cardElevation = 0f
+                    // la couleur du thème, très transparente, par-dessus le fond sombre : une tuile teintée
+                    setCardBackgroundColor(ColorUtils.compositeColors(ColorUtils.setAlphaComponent(couleur, 46), ContextCompat.getColor(this@MainActivity, R.color.carte)))
+                    strokeColor = ColorUtils.setAlphaComponent(couleur, 120)
+                    strokeWidth = (1 * dp).toInt()
+                    isClickable = true
+                    isFocusable = true
+                    layoutParams = LinearLayout.LayoutParams(0, (78 * dp).toInt(), 1f).apply { setMargins((5 * dp).toInt(), (5 * dp).toInt(), (5 * dp).toInt(), (5 * dp).toInt()) }
+                    setOnClickListener { ouvrirTheme(theme, deBase) }
+                }
+                tuile.addView(LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding((12 * dp).toInt(), 0, (10 * dp).toInt(), 0)
+                    addView(TextView(this@MainActivity).apply {
+                        text = emoji
+                        textSize = 28f
+                        setTextColor(Color.BLACK)   // un émoji garde ses couleurs seulement si le texte est opaque
+                    })
+                    addView(TextView(this@MainActivity).apply {
+                        text = theme
+                        textSize = 15f
+                        setTypeface(typeface, Typeface.BOLD)
+                        setTextColor(couleur)
+                        maxLines = 2
+                        setPadding((10 * dp).toInt(), 0, 0, 0)
+                    })
+                })
+                ligne.addView(tuile)
+            }
+            p.grilleThemes.addView(ligne)
+        }
+
+        panneau.setContentView(p.root)
         // Ouvert en grand tout de suite (par défaut, ce genre de panneau ne monte qu'à mi-écran)
         panneau.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         panneau.behavior.skipCollapsed = true
@@ -535,45 +565,18 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ les demandes d'idées
 
-    /** Déplie ou replie la zone de recherche d'idées. Dépliée, le curseur va dans le champ et le clavier s'ouvre. */
-    private fun deplierIdees(ouvrir: Boolean, clavier: Boolean = true) {
-        b.panneauDemande.isVisible = ouvrir
-        if (ouvrir) {
-            b.haut.setExpanded(true)   // au cas où le haut de l'écran était parti avec le défilement
-            if (clavier && b.champIdee.isEnabled) {
-                b.champIdee.requestFocus()
-                val im = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                im.showSoftInput(b.champIdee, InputMethodManager.SHOW_IMPLICIT)
-            }
-        } else {
-            cacherClavier()
-        }
-    }
-
-    private fun demanderIdees() {
-        val texte = b.champIdee.text?.toString()?.trim().orEmpty()
-        if (texte.isEmpty()) {
-            b.champIdee.requestFocus()
-            dire(getString(R.string.ecris_une_envie))
-            return
-        }
-        demander(texte)
-    }
-
     /** Envoie la demande au serveur (texte vide = surprise) et affiche les nouvelles vidéos. */
     private fun demander(texte: String) {
         if (occupe) return
         occupe = true
-        b.panneauDemande.isVisible = true   // pour voir « Je cherche des idées… » et la barre de progression
-        b.haut.setExpanded(true)
+        b.haut.setExpanded(true)   // pour voir la barre de progression, en haut
         majZoneDemande()
-        cacherClavier()
+        dire(getString(R.string.recherche_en_cours))
         lifecycleScope.launch {
             val resultat = withContext(Dispatchers.IO) { runCatching { Serveur.demander(code, texte) } }
             occupe = false
             resultat.onSuccess { liste ->
-                b.champIdee.setText("")
-                deplierIdees(false)   // la demande est faite : on rend la place aux vidéos
+                majZoneDemande()
                 if (liste.ajoutees.isNotEmpty()) vue = Vue.TOUT   // les nouvelles idées arrivent dans la liste complète
                 recevoir(liste, remonter = liste.ajoutees.isNotEmpty())
                 liste.message?.let { dire(it) }
@@ -584,20 +587,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Active ou grise la zone de demande, et écrit ce qu'il reste pour aujourd'hui. */
+    /** Montre la barre de progression, en haut, pendant qu'une demande est en cours. */
     private fun majZoneDemande() {
-        val possible = !occupe && !enPause && reste > 0
-        b.btnIdees.isEnabled = possible
-        b.btnSurprise.isEnabled = possible
-        b.champIdee.isEnabled = possible
         b.progression.isVisible = occupe
-        b.reste.text = when {
-            occupe -> getString(R.string.recherche_en_cours)
-            dernierChargement == 0L -> ""
-            enPause -> getString(R.string.demandes_en_pause)
-            reste == 0 -> getString(R.string.plus_de_demandes)
-            else -> resources.getQuantityString(R.plurals.demandes_restantes, reste, reste)
-        }
+    }
+
+    /** La petite phrase « Encore 3 demandes aujourd'hui », affichée dans l'écran Idées. */
+    private fun texteReste(): String = when {
+        occupe -> getString(R.string.recherche_en_cours)
+        dernierChargement == 0L -> ""
+        enPause -> getString(R.string.demandes_en_pause)
+        reste == 0 -> getString(R.string.plus_de_demandes)
+        else -> resources.getQuantityString(R.plurals.demandes_restantes, reste, reste)
     }
 
     // ------------------------------------------------------------------ le code d'accès
@@ -727,9 +728,4 @@ class MainActivity : AppCompatActivity() {
         Snackbar.make(b.root, texte, Snackbar.LENGTH_LONG).show()
     }
 
-    private fun cacherClavier() {
-        val clavier = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        clavier.hideSoftInputFromWindow(b.champIdee.windowToken, 0)
-        b.champIdee.clearFocus()
-    }
 }

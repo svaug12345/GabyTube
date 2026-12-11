@@ -21,11 +21,16 @@
     <string name="ecarter_message">Elle va disparaître de ta liste et ne te sera plus proposée.</string>
     <string name="ecarter_oui">Oui, l\'enlever</string>
     <string name="ecarter_non">Non, la garder</string>
-    <string name="themes">Thèmes</string>
-    <string name="themes_titre">Choisis une idée</string>
+    <string name="themes_titre">Choisis un thème</string>
     <string name="badge_parents">♥ Parents</string>
     <string name="boite_parents">♥ Parents</string>
-    <string name="plus_idees">+ d\'idées</string>
+    <string name="plus_idees">Trouver d\'autres idées</string>
+    <string name="idees_titre">Qu\'est-ce qu\'on fabrique ?</string>
+    <string name="emoji_surprise">🎲</string>
+    <string name="surprise_sous_titre">Des idées choisies rien que pour toi</string>
+    <string name="envie_titre">Ou écris ton envie</string>
+    <string name="tous_les_themes">‹ Tous les thèmes</string>
+    <string name="touche_une_idee">Touche une idée pour voir des vidéos.</string>
     <string name="ia_cherche">L\'IA cherche de nouvelles idées…</string>
     <string name="ia_trouve">Nouvelles idées ajoutées !</string>
     <string name="ranger">Ranger dans une boîte</string>
@@ -46,14 +51,14 @@
     <string name="envie_indice">J\'ai envie de fabriquer…</string>
     <string name="idees">Idées</string>
     <string name="chercher">Chercher</string>
-    <string name="surprise">Surprends-moi</string>
+    <string name="surprise">Surprends-moi !</string>
     <string name="ecris_une_envie">Écris d\'abord ce que tu as envie de fabriquer.</string>
     <string name="recherche_en_cours">Je cherche des idées…</string>
     <string name="demandes_en_pause">Idées en pause</string>
     <string name="plus_de_demandes">Plus de demandes : à demain !</string>
     <plurals name="demandes_restantes">
-        <item quantity="one">Encore %1$d demande</item>
-        <item quantity="other">Encore %1$d demandes</item>
+        <item quantity="one">Encore %1$d demande aujourd\'hui</item>
+        <item quantity="other">Encore %1$d demandes aujourd\'hui</item>
     </plurals>
 
     <!-- Code d\'accès -->

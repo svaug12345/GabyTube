@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Écran principal.
-     En haut : le logo, puis « Idées » (déplie la recherche, la surprise et les thèmes), « J'aime » et « Masquées ».
+     En haut : le logo, puis trois pictos : Idées (ouvre l'écran des idées), J'aime et Masquées.
      Tout ce haut GLISSE hors de l'écran quand on descend dans la liste, et revient dès qu'on remonte un peu.
      Le reste de l'écran est pour les vidéos. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -79,7 +79,7 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <!-- Déplie (ou replie) la zone de recherche d'idées -->
+                    <!-- Ouvre l'écran Idées (surprise, thèmes, recherche) -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnOuvrirIdees"
                         style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
@@ -115,102 +115,15 @@
                         app:iconPadding="4dp" />
                 </LinearLayout>
 
-                <!-- La zone de recherche d'idées : repliée au départ, le bouton « Idées » du haut la déplie -->
-                <LinearLayout
-                    android:id="@+id/panneauDemande"
+                <!-- Visible pendant qu'une demande d'idées est en cours -->
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/progression"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:visibility="gone"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="12dp"
-                    android:paddingBottom="2dp">
-
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
-                        android:id="@+id/progression"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="4dp"
-                        android:indeterminate="true"
-                        android:visibility="gone" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:hint="@string/envie_indice">
-
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/champIdee"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:imeOptions="actionSearch"
-                                android:inputType="textCapSentences"
-                                android:maxLength="80"
-                                android:maxLines="1" />
-                        </com.google.android.material.textfield.TextInputLayout>
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnIdees"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:text="@string/chercher" />
-                    </LinearLayout>
-
-                    <!-- Deuxième ligne, basse : surprise, thèmes, et ce qu'il reste comme demandes -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="34dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/btnSurprise"
-                            android:layout_width="wrap_content"
-                            android:layout_height="match_parent"
-                            android:background="?attr/selectableItemBackground"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:paddingHorizontal="10dp"
-                            android:text="@string/surprise"
-                            android:textColor="@color/couleur_lien"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/btnThemes"
-                            android:layout_width="wrap_content"
-                            android:layout_height="match_parent"
-                            android:background="?attr/selectableItemBackground"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:paddingHorizontal="10dp"
-                            android:text="@string/themes"
-                            android:textColor="@color/teal"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/reste"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:ellipsize="end"
-                            android:gravity="end"
-                            android:maxLines="1"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-                </LinearLayout>
+                    android:layout_marginHorizontal="12dp"
+                    android:layout_marginBottom="4dp"
+                    android:indeterminate="true"
+                    android:visibility="gone" />
 
                 <!-- Bandeau « nouvelle version disponible » (caché tant qu'il n'y en a pas) -->
                 <TextView

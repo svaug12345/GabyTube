@@ -14,7 +14,7 @@ Propriétaire : Sébastien (svaug12345). Tout est en français : code, commentai
   Logo original (triangle « lecture » au pinceau + étincelle) : ne pas reproduire le logo de YouTube.
 
 ## Architecture
-- `app/` : `MainActivity` (grille + demande d'idées), `PlayerActivity` (lecteur verrouillé : `YouTubePlayerView`
+- `app/` : `MainActivity` (grille + écran « Idées » : panneau `panneau_idees.xml`), `PlayerActivity` (lecteur verrouillé : `YouTubePlayerView`
   de la bibliothèque android-youtube-player 13.1.0 sous un « voile » qui attrape tous les touchers, commandes maison),
   `Serveur.kt` (appels HTTP), `MisesAJour.kt` (release GitHub → téléchargement → installateur).
   `Themes.kt` (thèmes et sous-thèmes proposés). Statuts d'une vidéo côté serveur : visible, sortie (limite),
