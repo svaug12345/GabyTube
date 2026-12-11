@@ -19,6 +19,8 @@ ok()    { echo "OK     $1" | tee -a $RAPPORT; }
 echec() { echo "ECHEC  $1" | tee -a $RAPPORT; ECHECS=$((ECHECS + 1)); $UI dump "echec-$ECHECS"; $UI shot "echec-$ECHECS"; }
 # voir "texte" délai "ce qu'on vérifie"
 voir()  { if $UI wait-text "$1" "$2"; then ok "$3"; else echec "$3 (attendu : « $1 »)"; fi; }
+# Déplie la zone de recherche d'idées si elle est repliée
+idees() { if $UI no-text "Surprends-moi"; then $UI tap-id btnOuvrirIdees; sleep 1; fi; }
 admin() { curl -s -X POST "http://127.0.0.1:8787/api/admin/$1" -H 'x-admin: admin-essai' -H 'content-type: application/json' -d "$2" > /dev/null; }
 
 # --- Données de départ : une vraie vidéo YouTube ajoutée « par un parent », puis la (fausse) clé de recherche
@@ -39,11 +41,13 @@ voir "n'est pas le bon" 20 "un mauvais code est refusé par le serveur"
 $UI shot 02-code-refuse
 $UI type "essai-1234"; $UI tap-text "Valider"
 voir "Titre oEmbed" 20 "avec le bon code, la liste s'affiche"
+idees; $UI shot 03a-idees-depliees
 voir "Encore 5 demandes" 10 "le nombre de demandes restantes est affiché"
 voir "Nouveau" 5 "une vidéo jamais ouverte porte l'étiquette Nouveau"
 $UI shot 03-liste
 
-$UI tap-id btnVue; sleep 1   # la suite du scénario se joue avec 2 miniatures par ligne (le défaut est 1)
+$UI tap-id btnOuvrirIdees; sleep 1
+if $UI no-text "Surprends-moi"; then ok "le bouton Idées replie la zone de recherche"; else echec "le bouton Idées replie la zone de recherche"; fi
 
 echo "=== 2. Lecteur"
 $UI tap-text "Titre oEmbed"
@@ -71,7 +75,7 @@ $UI shot 13-fin
 voir "Retour à mes vidéos" 20 "à la fin, le bouton Retour à mes vidéos apparaît"
 $UI tap-text "Retour à mes vidéos"
 fi
-voir "Surprends-moi" 15 "retour à la liste"
+voir "Shorts" 15 "retour à la liste"
 if $UI no-text "Nouveau"; then ok "l'étiquette Nouveau disparaît une fois la vidéo ouverte"; else echec "l'étiquette Nouveau disparaît une fois la vidéo ouverte"; fi
 $UI shot 14-retour-liste
 
@@ -79,14 +83,16 @@ $UI shot 14-retour-liste
 if adb shell dumpsys activity activities | grep -q "ResumedActivity.*PlayerActivity"; then adb shell input keyevent 4; sleep 2; fi
 
 echo "=== 3. Demandes d'idées"
-$UI tap-text "Surprends-moi"
+idees; $UI tap-text "Surprends-moi"
 voir "Tuto carton" 40 "Surprends-moi ajoute des vidéos"
-voir "Encore 4 demandes" 10 "le compteur de demandes descend"
+if $UI no-text "Surprends-moi"; then ok "après une demande, la zone de recherche se replie"; else echec "après une demande, la zone de recherche se replie"; fi
 $UI shot 20-surprise
+idees; voir "Encore 4 demandes" 10 "le compteur de demandes descend"
 $UI tap-id champIdee; sleep 1; $UI type "origami"
 $UI shot 21-saisie
-$UI tap-text "Idées"
-voir "Encore 3 demandes" 40 "une demande écrite ajoute des vidéos"
+$UI tap-text "Chercher"
+voir "Tuto carton n°9" 40 "une demande écrite ajoute des vidéos"
+idees; voir "Encore 3 demandes" 10 "le compteur descend encore"; $UI tap-id btnOuvrirIdees; sleep 1
 $UI shot 22-demande
 $UI tap-text "Shorts"
 voir "Tuto carton n°5" 10 "le filtre Shorts montre le Short"
@@ -98,19 +104,19 @@ echo "=== 3 bis. J'aime"
 $UI tap-id coeur; sleep 2          # le cœur de la première vidéo de la grille
 $UI tap-text "J'aime"              # le filtre
 sleep 1
-if [ "$(python3 essai/ui.py count-id coeur)" = "2" ]; then ok "la rubrique J'aime montre la vidéo aimée et celle poussée par un parent"; else echec "la rubrique J'aime montre la vidéo aimée et celle poussée par un parent"; fi
+voir "Toutes (2)" 5 "la rubrique J'aime réunit la vidéo aimée et celle poussée par un parent"
 voir "♥ Parents (1)" 5 "la boîte des J'aime parents apparaît"
 $UI shot 25-jaime
 $UI tap-text "Tout"
 
 echo "=== 4. Retrait par un parent"
-admin retirer '{"id":"HOW00000006"}'
-$UI tap-text "Tuto carton n°6"
-voir "Surprends-moi" 30 "une vidéo retirée entre-temps par un parent ne se lit pas (retour à la liste)"
+admin retirer '{"id":"HOW00000009"}'
+$UI tap-text "Tuto carton n°9"
+voir "Shorts" 30 "une vidéo retirée entre-temps par un parent ne se lit pas (retour à la liste)"
 $UI shot 30-retiree
 
-echo "=== 4 bis. Thèmes, boîtes, je n'aime pas, taille des miniatures"
-$UI tap-text "Thèmes"
+echo "=== 4 bis. Thèmes, boîtes, je n'aime pas"
+idees; $UI tap-text "Thèmes"
 voir "Fils et tissu" 10 "le panneau des thèmes s'ouvre"
 if $UI no-text "kirigami"; then ok "les thèmes sont repliés au départ"; else echec "les thèmes sont repliés au départ"; fi
 $UI shot 31-themes
@@ -119,7 +125,7 @@ voir "papier mâché" 20 "« + d'idées » ajoute des sous-thèmes proposés par
 $UI shot 31b-ia
 $UI tap-text "▸ Papier"
 $UI tap-text "kirigami"
-voir "Encore 2 demandes" 40 "toucher un sous-thème lance une demande"
+voir "Tuto carton n°14" 40 "toucher un sous-thème lance une demande"
 $UI tap-id coeur; sleep 2
 $UI tap-id rangement
 voir "Nouvelle boîte" 10 "le petit dossier d'une vidéo aimée propose les boîtes"
@@ -128,17 +134,11 @@ $UI tap-text "J'aime"
 voir "À faire (1)" 10 "la rubrique J'aime montre les boîtes et leur contenu"
 $UI shot 32-boites
 $UI tap-text "Tout"
-AVANT=$(python3 essai/ui.py count-id pouce)
 $UI tap-id pouce
 voir "disparaître" 10 "le pouce vers le bas demande confirmation"
 $UI shot 33-je-n-aime-pas
 $UI tap-text "Oui, l'enlever"; sleep 3
 $UI shot 34-apres
-$UI tap-id btnVue; sleep 2
-$UI shot 35-petites
-if [ "$(python3 essai/ui.py count-id coeur)" -gt "$AVANT" ]; then ok "le bouton de taille passe à 3 miniatures par ligne"; else echec "le bouton de taille passe à 3 miniatures par ligne"; fi
-$UI tap-id btnVue; sleep 2
-$UI shot 36-grandes
 
 echo "=== 5. Mises à jour"
 $UI tap-id btnInfo

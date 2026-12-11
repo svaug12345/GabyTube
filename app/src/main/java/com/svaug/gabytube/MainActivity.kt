@@ -40,8 +40,8 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /**
- * L'écran principal : la grille des vidéos de Gaby, et en bas la zone
- * « J'ai envie de fabriquer… » pour demander de nouvelles idées.
+ * L'écran principal : les vidéos de Gaby, une par ligne, et en haut le bouton « Idées »
+ * qui déplie la recherche (« J'ai envie de fabriquer… », surprise, thèmes).
  *
  * Rien n'est décidé ici : la liste, la limite de 50 vidéos et le nombre de
  * demandes par jour viennent du serveur. L'écran ne fait qu'afficher.
@@ -83,11 +83,6 @@ class MainActivity : AppCompatActivity() {
         get() = reglages.getStringSet("ouvertes", emptySet()) ?: emptySet()
         set(valeur) = reglages.edit().putStringSet("ouvertes", valeur).apply()
 
-    /** Nombre de miniatures par ligne : 1 (grandes), 2 (moyennes) ou 3 (petites). */
-    private var colonnes: Int
-        get() = reglages.getInt("colonnes", 1).coerceIn(1, 3)   // par défaut : les grandes miniatures
-        set(valeur) = reglages.edit().putInt("colonnes", valeur).apply()
-
     /** Les boîtes que Gaby a créées elle-même (en plus de « À faire » et « Déjà fait »). */
     private var boitesPerso: Set<String>
         get() = reglages.getStringSet("boites", emptySet()) ?: emptySet()
@@ -111,15 +106,13 @@ class MainActivity : AppCompatActivity() {
             WindowInsetsCompat.CONSUMED
         }
 
-        // La grille : le bouton en haut à droite fait tourner entre 1, 2 et 3 miniatures par ligne
-        b.liste.layoutManager = GridLayoutManager(this, colonnes)
+        // Une vidéo par ligne, en grand (GridLayoutManager : il suffirait de changer le 1 pour en mettre plusieurs)
+        b.liste.layoutManager = GridLayoutManager(this, 1)
         b.liste.adapter = adaptateur
-        adaptateur.colonnes = colonnes
-        b.btnVue.setOnClickListener {
-            colonnes = if (colonnes >= 3) 1 else colonnes + 1
-            (b.liste.layoutManager as GridLayoutManager).spanCount = colonnes
-            adaptateur.colonnes = colonnes
-        }
+        adaptateur.colonnes = 1
+
+        // Le bouton « Idées » déplie ou replie la zone de recherche (champ, surprise, thèmes)
+        b.btnOuvrirIdees.setOnClickListener { deplierIdees(!b.panneauDemande.isVisible) }
         // « Tirer pour rafraîchir » seulement quand le haut de l'écran est entièrement revenu :
         // sinon le geste se mélangerait avec celui qui fait redescendre le titre et les filtres.
         b.haut.addOnOffsetChangedListener(AppBarLayout.OnOffsetChangedListener { _, decalage ->
@@ -376,6 +369,7 @@ class MainActivity : AppCompatActivity() {
      * une demande d'idées. « + d'idées » demande à l'IA d'inventer de nouveaux sous-thèmes pour ce thème.
      */
     private fun montrerThemes() {
+        cacherClavier()   // le clavier de la recherche ne doit pas rester par-dessus le panneau
         val panneau = BottomSheetDialog(this)
         val marge = (16 * resources.displayMetrics.density).toInt()
         val colonne = LinearLayout(this).apply {
@@ -473,6 +467,21 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ les demandes d'idées
 
+    /** Déplie ou replie la zone de recherche d'idées. Dépliée, le curseur va dans le champ et le clavier s'ouvre. */
+    private fun deplierIdees(ouvrir: Boolean, clavier: Boolean = true) {
+        b.panneauDemande.isVisible = ouvrir
+        if (ouvrir) {
+            b.haut.setExpanded(true)   // au cas où le haut de l'écran était parti avec le défilement
+            if (clavier && b.champIdee.isEnabled) {
+                b.champIdee.requestFocus()
+                val im = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                im.showSoftInput(b.champIdee, InputMethodManager.SHOW_IMPLICIT)
+            }
+        } else {
+            cacherClavier()
+        }
+    }
+
     private fun demanderIdees() {
         val texte = b.champIdee.text?.toString()?.trim().orEmpty()
         if (texte.isEmpty()) {
@@ -487,6 +496,8 @@ class MainActivity : AppCompatActivity() {
     private fun demander(texte: String) {
         if (occupe) return
         occupe = true
+        b.panneauDemande.isVisible = true   // pour voir « Je cherche des idées… » et la barre de progression
+        b.haut.setExpanded(true)
         majZoneDemande()
         cacherClavier()
         lifecycleScope.launch {
@@ -494,6 +505,7 @@ class MainActivity : AppCompatActivity() {
             occupe = false
             resultat.onSuccess { liste ->
                 b.champIdee.setText("")
+                deplierIdees(false)   // la demande est faite : on rend la place aux vidéos
                 if (liste.ajoutees.isNotEmpty()) b.chipTout.isChecked = true
                 recevoir(liste, remonter = liste.ajoutees.isNotEmpty())
                 liste.message?.let { dire(it) }
@@ -642,9 +654,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Petit message qui s'efface tout seul, juste au-dessus de la zone de demande. */
+    /** Petit message qui s'efface tout seul, en bas de l'écran. */
     private fun dire(texte: String) {
-        Snackbar.make(b.root, texte, Snackbar.LENGTH_LONG).setAnchorView(b.panneauDemande).show()
+        Snackbar.make(b.root, texte, Snackbar.LENGTH_LONG).show()
     }
 
     private fun cacherClavier() {

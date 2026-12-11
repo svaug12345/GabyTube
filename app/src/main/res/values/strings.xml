@@ -18,7 +18,6 @@
     <string name="ecarter_message">Elle va disparaître de ta liste et ne te sera plus proposée.</string>
     <string name="ecarter_oui">Oui, l\'enlever</string>
     <string name="ecarter_non">Non, la garder</string>
-    <string name="changer_taille">Changer la taille des miniatures</string>
     <string name="themes">Thèmes</string>
     <string name="themes_titre">Choisis une idée</string>
     <string name="badge_parents">♥ Parents</string>
@@ -44,6 +43,7 @@
     <!-- Demande d\'idées -->
     <string name="envie_indice">J\'ai envie de fabriquer…</string>
     <string name="idees">Idées</string>
+    <string name="chercher">Chercher</string>
     <string name="surprise">Surprends-moi</string>
     <string name="ecris_une_envie">Écris d\'abord ce que tu as envie de fabriquer.</string>
     <string name="recherche_en_cours">Je cherche des idées…</string>

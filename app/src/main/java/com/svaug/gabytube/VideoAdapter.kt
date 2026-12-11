@@ -33,7 +33,7 @@ class VideoAdapter(
 ) : ListAdapter<Ligne, VideoAdapter.Case>(DIFFERENCES) {
 
     /**
-     * Le nombre de miniatures par ligne. À 3 (« petites »), il n'y a plus la place pour tout :
+     * Le nombre de miniatures par ligne (l'appli n'utilise plus que 1, les grandes). À 3 (« petites »), il n'y a plus la place pour tout :
      * on cache le nom de la chaîne et le dossier, et on réduit le titre.
      * À 1 (« grandes »), un titre court ne réserve pas une deuxième ligne vide.
      */
