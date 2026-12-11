@@ -46,8 +46,12 @@ ou une boîte qu'elle crée) ; les boîtes apparaissent en haut de la rubrique.
 
 - Le pouce vers le bas (grille et lecteur) fait disparaître une vidéo après confirmation. Elle n'est plus jamais proposée,
   mais reste dans la page parents (onglet Anciennes, « Écartée par Gaby »), d'où on peut la remettre.
-- Le bouton « Thèmes » ouvre une liste de thèmes et de sous-thèmes (`app/.../Themes.kt`) ; en toucher un lance une demande.
-- Le bouton grille, en haut à droite, alterne entre 1, 2 et 3 miniatures par ligne.
+- Le bouton « Thèmes » ouvre la liste des thèmes, repliés (`app/.../Themes.kt`) ; toucher un thème montre ses sous-thèmes,
+  en toucher un lance une demande. « + d'idées » demande à une IA (Workers AI de Cloudflare, incluse dans le compte)
+  d'inventer de nouveaux sous-thèmes ; ils sont listés dans la page parents → Réglages, où on peut les supprimer.
+- Le bouton grille, en haut à droite, alterne entre 1 (par défaut), 2 et 3 miniatures par ligne.
+- « J'aime parents » : une vidéo ajoutée par son lien dans la page parents, ou marquée « ♥ Recommander », apparaît
+  dans la rubrique J'aime de Gaby (boîte « ♥ Parents ») et ne sort pas de la liste.
 
 ## Le lecteur verrouillé
 

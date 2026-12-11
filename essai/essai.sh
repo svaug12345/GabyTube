@@ -43,6 +43,8 @@ voir "Encore 5 demandes" 10 "le nombre de demandes restantes est affiché"
 voir "Nouveau" 5 "une vidéo jamais ouverte porte l'étiquette Nouveau"
 $UI shot 03-liste
 
+$UI tap-id btnVue; sleep 1   # la suite du scénario se joue avec 2 miniatures par ligne (le défaut est 1)
+
 echo "=== 2. Lecteur"
 $UI tap-text "Titre oEmbed"
 sleep 10
@@ -96,7 +98,8 @@ echo "=== 3 bis. J'aime"
 $UI tap-id coeur; sleep 2          # le cœur de la première vidéo de la grille
 $UI tap-text "J'aime"              # le filtre
 sleep 1
-if [ "$(python3 essai/ui.py count-id coeur)" = "1" ]; then ok "le filtre J'aime ne montre que la vidéo aimée"; else echec "le filtre J'aime ne montre que la vidéo aimée"; fi
+if [ "$(python3 essai/ui.py count-id coeur)" = "2" ]; then ok "la rubrique J'aime montre la vidéo aimée et celle poussée par un parent"; else echec "la rubrique J'aime montre la vidéo aimée et celle poussée par un parent"; fi
+voir "♥ Parents (1)" 5 "la boîte des J'aime parents apparaît"
 $UI shot 25-jaime
 $UI tap-text "Tout"
 
@@ -109,7 +112,12 @@ $UI shot 30-retiree
 echo "=== 4 bis. Thèmes, boîtes, je n'aime pas, taille des miniatures"
 $UI tap-text "Thèmes"
 voir "Fils et tissu" 10 "le panneau des thèmes s'ouvre"
+if $UI no-text "kirigami"; then ok "les thèmes sont repliés au départ"; else echec "les thèmes sont repliés au départ"; fi
 $UI shot 31-themes
+$UI tap-text "+ d'idées"
+voir "papier mâché" 20 "« + d'idées » ajoute des sous-thèmes proposés par l'IA"
+$UI shot 31b-ia
+$UI tap-text "▸ Papier"
 $UI tap-text "kirigami"
 voir "Encore 2 demandes" 40 "toucher un sous-thème lance une demande"
 $UI tap-id coeur; sleep 2

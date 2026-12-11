@@ -208,7 +208,7 @@ function afficher() {
 
 /** Le champ « coller un lien YouTube » en haut de la liste. */
 function blocAjout() {
-  const champ = el('input', { type: 'url', placeholder: 'Coller un lien YouTube pour l\'ajouter', 'aria-label': 'Lien YouTube', required: true });
+  const champ = el('input', { type: 'url', placeholder: 'Lien YouTube à pousser dans ses J\'aime parents', 'aria-label': 'Lien YouTube', required: true });
   return el('form', { class: 'ligne', style: 'margin-bottom:8px', onsubmit: async (ev) => {
     ev.preventDefault();
     if (await agir('ajouter', { url: champ.value }, 'Vidéo ajoutée.')) champ.value = '';
@@ -221,6 +221,9 @@ function listeVideos(videos, texteVide) {
     const lien = 'https://www.youtube.com/watch?v=' + encodeURIComponent(v.id);
     const actions = v.statut === 'visible'
       ? [
+          v.parent
+            ? el('button', { onclick: () => agir('recommander', { id: v.id, oui: false }, 'Retirée des J\'aime parents.') }, 'Ne plus recommander')
+            : el('button', { onclick: () => agir('recommander', { id: v.id, oui: true }, 'Ajoutée aux J\'aime parents.') }, '♥ Recommander'),
           el('button', { class: 'danger', onclick: () => agir('retirer', { id: v.id }, 'Vidéo retirée.') }, 'Retirer'),
           v.chaine_id && el('button', { class: 'danger', onclick: () => {
             if (confirm('Retirer cette vidéo et bloquer toute la chaîne « ' + v.chaine + ' » ?')) agir('retirer', { id: v.id, bloquer_chaine: true }, 'Chaîne bloquée.');
@@ -238,6 +241,7 @@ function listeVideos(videos, texteVide) {
           v.statut === 'sortie' && el('span', { class: 'badge' }, 'Sortie de la liste'),
           v.statut === 'ecartee' && el('span', { class: 'badge' }, 'Écartée par Gaby'),
           v.short ? el('span', { class: 'badge' }, 'Short') : null,
+          v.parent ? el('span', { class: 'badge' }, '♥ Parents') : null,
           v.aime ? el('span', { class: 'badge' }, '♥ Gaby aime' + (v.boite ? ' · ' + v.boite : '')) : null,
           [v.chaine, duree(v.duree)].filter(Boolean).join(' · ')),
         el('div', { class: 'meta' }, 'Ajoutée le ' + quand(v.ajoutee_le) + (v.demande ? ' · ' + (v.origine === 'parent' ? v.demande : 'demande « ' + v.demande + ' »') : '')),
@@ -297,6 +301,12 @@ function blocReglages() {
     el('h2', {}, 'Recherche YouTube'),
     el('p', { class: 'meta' }, etat.youtube ? 'Branchée : Gaby peut demander des idées.' : 'Pas encore branchée : il manque la clé d\'API YouTube.'),
     formCle,
+    el('h2', {}, 'Sous-thèmes ajoutés par l\'IA'),
+    ...(etat.sous_themes.length
+      ? etat.sous_themes.map((t) => el('div', { class: 'reglage', style: 'grid-template-columns:1fr auto' },
+          el('div', {}, el('strong', {}, t.texte), el('small', {}, t.theme)),
+          el('button', { class: 'danger', onclick: () => agir('sous_theme', t, 'Sous-thème supprimé.') }, 'Supprimer')))
+      : [el('div', { class: 'vide' }, 'Aucun pour l\'instant (bouton « + » d\'un thème dans l\'appli).')]),
     el('h2', {}, 'Appli de Gaby'),
     el('p', { class: 'meta' }, 'Code à taper au premier lancement : ', el('strong', {}, etat.code_app || '(non réglé)')),
     el('p', { class: 'meta' }, el('a', { href: 'https://github.com/svaug12345/GabyTube/releases/latest', target: '_blank', rel: 'noopener noreferrer', style: 'color:var(--accent)' }, 'Télécharger la dernière version de l\'appli')),

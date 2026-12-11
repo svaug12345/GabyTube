@@ -23,7 +23,11 @@
 
 import PAGE_ADMIN from './admin.html';
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
+
+// Le modèle d'IA (Workers AI de Cloudflare, inclus dans le compte) qui invente de nouveaux sous-thèmes
+const MODELE_IA = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+const SOUS_THEMES_PAR_JOUR = 40; // garde-fou : au-delà, le bouton « + » attend le lendemain
 
 // Réglages par défaut (modifiables ensuite depuis la page parents)
 const REGLAGES_DEFAUT = {
@@ -148,6 +152,10 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS chaines_bloquees (chaine_id TEXT PRIMARY KEY, nom TEXT, date INTEGER)`,
   // les « J'aime » de Gaby : une ligne par vidéo aimée
   `CREATE TABLE IF NOT EXISTS coeurs (id TEXT PRIMARY KEY, date INTEGER)`,
+  // les « J'aime parents » : les vidéos qu'un parent pousse dans la rubrique J'aime de Gaby
+  `CREATE TABLE IF NOT EXISTS coeurs_parents (id TEXT PRIMARY KEY, date INTEGER)`,
+  // les sous-thèmes ajoutés par l'IA quand Gaby touche le « + » d'un thème
+  `CREATE TABLE IF NOT EXISTS sous_themes (theme TEXT, texte TEXT, date INTEGER, PRIMARY KEY (theme, texte))`,
   // table à part pour ce qui ne doit jamais être renvoyé à un écran (la clé YouTube)
   `CREATE TABLE IF NOT EXISTS secrets (cle TEXT PRIMARY KEY, valeur TEXT)`,
 ];
@@ -178,8 +186,8 @@ async function lireReglages(db) {
 async function videosVisibles(db) {
   const { results } = await db
     .prepare(`SELECT v.id, v.titre, v.chaine, v.duree, v.short, v.ajoutee_le,
-                     (c.id IS NOT NULL) AS aime, c.boite
-              FROM videos v LEFT JOIN coeurs c ON c.id = v.id
+                     (c.id IS NOT NULL) AS aime, c.boite, (p.id IS NOT NULL) AS parent
+              FROM videos v LEFT JOIN coeurs c ON c.id = v.id LEFT JOIN coeurs_parents p ON p.id = v.id
               WHERE v.statut = 'visible' ORDER BY v.ajoutee_le DESC, v.id`)
     .all();
   return results;
@@ -188,17 +196,17 @@ async function videosVisibles(db) {
 /**
  * Fait respecter la limite : s'il y a plus de `max` vidéos visibles,
  * les plus anciennes passent en 'sortie' (elles restent dans l'historique).
- * Les vidéos que Gaby aime ne sortent jamais : on garde d'abord les « J'aime »,
+ * Les vidéos que Gaby aime (ou que ses parents lui recommandent) ne sortent jamais : on garde d'abord les « J'aime »,
  * puis les plus récentes, jusqu'à `max` en tout.
  */
 async function appliquerLimite(db, max) {
   await db
     .prepare(`UPDATE videos SET statut = 'sortie', sortie_le = ?1
               WHERE statut = 'visible'
-                AND id NOT IN (SELECT id FROM coeurs)
+                AND id NOT IN (SELECT id FROM coeurs UNION SELECT id FROM coeurs_parents)
                 AND id NOT IN (
                   SELECT id FROM videos WHERE statut = 'visible'
-                  ORDER BY (id IN (SELECT id FROM coeurs)) DESC, ajoutee_le DESC, id LIMIT ?2)`)
+                  ORDER BY (id IN (SELECT id FROM coeurs UNION SELECT id FROM coeurs_parents)) DESC, ajoutee_le DESC, id LIMIT ?2)`)
     .bind(Date.now(), max)
     .run();
 }
@@ -359,6 +367,66 @@ async function chercherIdees(env, cle, texte, combien, reglages, dejaConnues, ch
 //  Ce que peut faire l'appli de Gaby
 // ---------------------------------------------------------------------------
 
+/** Les sous-thèmes ajoutés par l'IA, du plus ancien au plus récent. */
+async function sousThemesAjoutes(db) {
+  const { results } = await db.prepare('SELECT theme, texte FROM sous_themes ORDER BY date, texte').all();
+  return results;
+}
+
+/** Pose une question au modèle d'IA et renvoie son texte. (IA_TEST : une fausse IA pour les tests.) */
+async function demanderIA(env, messages) {
+  if (env.IA_TEST) {
+    const r = await fetch(env.IA_TEST, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages }) });
+    return (await r.json()).response || '';
+  }
+  if (!env.AI) throw new Error("l'IA n'est pas reliée au serveur");
+  const r = await env.AI.run(MODELE_IA, { messages, max_tokens: 120, temperature: 0.8 });
+  return r.response || '';
+}
+
+/**
+ * POST /api/themes/plus — le « + » d'un thème : l'IA propose de nouveaux sous-thèmes.
+ * On ne fait pas confiance à ce qu'elle écrit : chaque ligne doit ressembler à un sous-thème
+ * (quelques mots, lettres et chiffres seulement), sinon elle est jetée. Et de toute façon,
+ * un sous-thème n'est qu'un texte de recherche : il passera par les mêmes filtres YouTube que le reste.
+ */
+async function routeThemesPlus(requete, env) {
+  const corps = await requete.json().catch(() => ({}));
+  const theme = nettoyer(corps.theme).slice(0, 40);
+  if (!theme) return erreur(400, 'theme', 'Il manque le thème.');
+  const dejaLa = (Array.isArray(corps.existants) ? corps.existants : []).slice(0, 80).map((t) => nettoyer(t));
+
+  const recents = await env.DB.prepare('SELECT COUNT(*) AS n FROM sous_themes WHERE date > ?1').bind(Date.now() - 86400000).first();
+  if (recents.n >= SOUS_THEMES_PAR_JOUR) return erreur(429, 'quota', "Assez de nouvelles idées pour aujourd'hui. Reviens demain !");
+
+  let texte;
+  try {
+    texte = await demanderIA(env, [
+      { role: 'system', content: "Tu proposes des idées de bricolage (DIY) pour une enfant de 11 ans. Réponds uniquement par une liste : une idée par ligne, 2 à 5 mots, en français, sans numéro, sans tiret, sans ponctuation, sans phrase d'introduction. Uniquement des activités manuelles sans danger." },
+      { role: 'user', content: `Thème : ${theme}. Idées déjà proposées : ${dejaLa.join(', ') || 'aucune'}. Donne 5 nouvelles idées différentes.` },
+    ]);
+  } catch (e) {
+    return erreur(502, 'ia', `L'IA n'a pas répondu. ${e.message}`);
+  }
+
+  const connus = new Set(dejaLa.map((t) => t.toLowerCase()));
+  const ajoutes = [];
+  for (const ligne of String(texte).split('\n')) {
+    const idee = ligne.replace(/^[\s\d.)*•-]+/, '').replace(/[.!;:,]+$/, '').trim().toLowerCase();
+    if (!/^[\p{L}\p{N}' -]{3,40}$/u.test(idee) || idee.split(' ').length > 6) continue; // pas un sous-thème : on jette
+    if (connus.has(idee)) continue;
+    connus.add(idee);
+    ajoutes.push(idee);
+    if (ajoutes.length >= 5) break;
+  }
+  if (!ajoutes.length) return erreur(502, 'ia', "L'IA n'a rien proposé de nouveau. Réessaie.");
+
+  const maintenant = Date.now();
+  await env.DB.batch(ajoutes.map((idee, i) =>
+    env.DB.prepare('INSERT OR IGNORE INTO sous_themes (theme, texte, date) VALUES (?1, ?2, ?3)').bind(theme, idee, maintenant + i)));
+  return json({ ajoutes, sous_themes: await sousThemesAjoutes(env.DB) });
+}
+
 /** GET /api/videos — la liste + ce qu'il reste comme demandes aujourd'hui. */
 async function routeListe(env) {
   const reglages = await lireReglages(env.DB);
@@ -367,6 +435,7 @@ async function routeListe(env) {
     videos: await videosVisibles(env.DB),
     max: reglages.max_videos,
     max_coeurs: reglages.max_coeurs,
+    sous_themes: await sousThemesAjoutes(env.DB),
     reste: Math.max(0, reglages.demandes_par_jour - faites),
     pause: !!reglages.pause,
   });
@@ -393,9 +462,10 @@ async function routeDemande(requete, env) {
   let texte = nettoyer(corps.texte);
   const surprise = !texte;
 
-  // Ce que Gaby aime : les chaînes de ses « J'aime », et les envies qui les avaient amenées
+  // Ce que Gaby aime : les chaînes de ses « J'aime » (et des « J'aime parents »), et les envies qui les avaient amenées
   const gouts = await env.DB
-    .prepare(`SELECT v.chaine_id, v.demande, v.origine FROM coeurs c JOIN videos v ON v.id = c.id`)
+    .prepare(`SELECT v.chaine_id, v.demande, v.origine
+              FROM (SELECT id FROM coeurs UNION SELECT id FROM coeurs_parents) c JOIN videos v ON v.id = c.id`)
     .all();
   const enviesAimees = [...new Set(gouts.results.filter((g) => g.origine === 'gaby' && g.demande).map((g) => g.demande))];
 
@@ -525,7 +595,10 @@ async function routeEcarter(requete, env) {
     .bind(Date.now(), corps.id || '')
     .run();
   if (!r.meta.changes) return erreur(404, 'absente', "Cette vidéo n'est plus dans la liste.");
-  await env.DB.prepare('DELETE FROM coeurs WHERE id = ?1').bind(corps.id).run();
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM coeurs WHERE id = ?1').bind(corps.id),
+    env.DB.prepare('DELETE FROM coeurs_parents WHERE id = ?1').bind(corps.id),
+  ]);
   return json({ ok: true });
 }
 
@@ -537,8 +610,8 @@ async function routeEcarter(requete, env) {
 async function routeAdminEtat(env) {
   const videos = await env.DB
     .prepare(`SELECT v.id, v.titre, v.chaine, v.chaine_id, v.duree, v.short, v.demande, v.origine, v.statut,
-                     v.ajoutee_le, v.sortie_le, v.vues, v.vue_le, (c.id IS NOT NULL) AS aime, c.boite
-              FROM videos v LEFT JOIN coeurs c ON c.id = v.id
+                     v.ajoutee_le, v.sortie_le, v.vues, v.vue_le, (c.id IS NOT NULL) AS aime, c.boite, (p.id IS NOT NULL) AS parent
+              FROM videos v LEFT JOIN coeurs c ON c.id = v.id LEFT JOIN coeurs_parents p ON p.id = v.id
               ORDER BY v.ajoutee_le DESC, v.id LIMIT 1000`)
     .all();
   const demandes = await env.DB
@@ -554,6 +627,7 @@ async function routeAdminEtat(env) {
     reglages: await lireReglages(env.DB),
     demandes_aujourdhui: await demandesDuJour(env.DB),
     videos: videos.results,
+    sous_themes: await sousThemesAjoutes(env.DB),
     demandes: demandes.results,
     chaines_bloquees: chaines.results,
   });
@@ -578,7 +652,10 @@ async function routeAdminRetirer(requete, env) {
     ]);
   }
   // une vidéo retirée par un parent perd son « J'aime » : elle ne doit plus orienter les idées
-  await env.DB.prepare(`DELETE FROM coeurs WHERE id IN (SELECT id FROM videos WHERE statut = 'retiree')`).run();
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM coeurs WHERE id IN (SELECT id FROM videos WHERE statut = 'retiree')`),
+    env.DB.prepare(`DELETE FROM coeurs_parents WHERE id IN (SELECT id FROM videos WHERE statut = 'retiree')`),
+  ]);
   return routeAdminEtat(env);
 }
 
@@ -626,6 +703,8 @@ async function routeAdminAjouter(requete, env) {
               ON CONFLICT(id) DO UPDATE SET statut = 'visible', sortie_le = NULL, ajoutee_le = excluded.ajoutee_le`)
     .bind(id, fiche.titre, fiche.chaine, fiche.chaine_id, fiche.duree || 0, short, Date.now())
     .run();
+  // Une vidéo poussée par un parent arrive directement dans les « J'aime parents » de Gaby
+  await env.DB.prepare('INSERT OR REPLACE INTO coeurs_parents (id, date) VALUES (?1, ?2)').bind(id, Date.now()).run();
   await appliquerLimite(env.DB, (await lireReglages(env.DB)).max_videos);
   return routeAdminEtat(env);
 }
@@ -645,6 +724,23 @@ async function routeAdminReglages(requete, env) {
   if (ecritures.length) await env.DB.batch(ecritures);
   // si la limite a baissé, on l'applique tout de suite
   await appliquerLimite(env.DB, (await lireReglages(env.DB)).max_videos);
+  return routeAdminEtat(env);
+}
+
+/** POST /api/admin/recommander — met (ou retire) une vidéo visible dans les « J'aime parents ». */
+async function routeAdminRecommander(requete, env) {
+  const corps = await requete.json().catch(() => ({}));
+  const video = await env.DB.prepare(`SELECT id FROM videos WHERE id = ?1 AND statut = 'visible'`).bind(corps.id || '').first();
+  if (!video) return erreur(404, 'absente', "Cette vidéo n'est pas dans la liste de Gaby.");
+  if (corps.oui) await env.DB.prepare('INSERT OR REPLACE INTO coeurs_parents (id, date) VALUES (?1, ?2)').bind(video.id, Date.now()).run();
+  else await env.DB.prepare('DELETE FROM coeurs_parents WHERE id = ?1').bind(video.id).run();
+  return routeAdminEtat(env);
+}
+
+/** POST /api/admin/sous_theme — supprime un sous-thème ajouté par l'IA. */
+async function routeAdminSousTheme(requete, env) {
+  const corps = await requete.json().catch(() => ({}));
+  await env.DB.prepare('DELETE FROM sous_themes WHERE theme = ?1 AND texte = ?2').bind(corps.theme || '', corps.texte || '').run();
   return routeAdminEtat(env);
 }
 
@@ -732,6 +828,8 @@ export default {
           if (chemin === '/api/admin/reglages') return routeAdminReglages(requete, env);
           if (chemin === '/api/admin/debloquer') return routeAdminDebloquer(requete, env);
           if (chemin === '/api/admin/cle') return routeAdminCle(requete, env);
+          if (chemin === '/api/admin/recommander') return routeAdminRecommander(requete, env);
+          if (chemin === '/api/admin/sous_theme') return routeAdminSousTheme(requete, env);
         }
         return erreur(404, 'inconnu', 'Adresse inconnue.');
       }
@@ -747,6 +845,7 @@ export default {
       if (chemin === '/api/aime' && methode === 'POST') return routeAime(requete, env);
       if (chemin === '/api/ranger' && methode === 'POST') return routeRanger(requete, env);
       if (chemin === '/api/ecarter' && methode === 'POST') return routeEcarter(requete, env);
+      if (chemin === '/api/themes/plus' && methode === 'POST') return routeThemesPlus(requete, env);
       return erreur(404, 'inconnu', 'Adresse inconnue.');
     } catch (e) {
       // Filet de sécurité : une panne imprévue donne une erreur propre plutôt qu'une page blanche

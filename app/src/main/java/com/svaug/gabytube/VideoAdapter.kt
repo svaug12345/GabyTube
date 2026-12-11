@@ -33,10 +33,11 @@ class VideoAdapter(
 ) : ListAdapter<Ligne, VideoAdapter.Case>(DIFFERENCES) {
 
     /**
-     * Vue « petites miniatures » (3 par ligne) : il n'y a plus la place pour tout,
-     * donc on cache le nom de la chaîne et le dossier, et on réduit le titre.
+     * Le nombre de miniatures par ligne. À 3 (« petites »), il n'y a plus la place pour tout :
+     * on cache le nom de la chaîne et le dossier, et on réduit le titre.
+     * À 1 (« grandes »), un titre court ne réserve pas une deuxième ligne vide.
      */
-    var compact = false
+    var colonnes = 1
         set(valeur) {
             if (field != valeur) {
                 field = valeur
@@ -70,6 +71,9 @@ class VideoAdapter(
             pouce.setOnClickListener { auPouce(video) }
 
             // Le dossier n'existe que pour une vidéo aimée ; il est teal quand elle est rangée dans une boîte
+            val compact = colonnes >= 3
+            titre.minLines = if (colonnes == 1) 1 else 2
+            badgeParents.isVisible = video.parent
             rangement.isVisible = video.aime && !compact
             rangement.setColorFilter(ContextCompat.getColor(root.context, if (video.boite != null) R.color.teal else R.color.encre_douce))
             rangement.setOnClickListener { auRangement(video) }

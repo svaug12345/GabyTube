@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Couleur d'un texte-bouton : teal, ou gris quand il est désactivé -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/encre_douce" android:state_enabled="false" />
+    <item android:color="@color/teal" />
+</selector>

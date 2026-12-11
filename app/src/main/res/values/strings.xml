@@ -21,6 +21,11 @@
     <string name="changer_taille">Changer la taille des miniatures</string>
     <string name="themes">Thèmes</string>
     <string name="themes_titre">Choisis une idée</string>
+    <string name="badge_parents">♥ Parents</string>
+    <string name="boite_parents">♥ Parents</string>
+    <string name="plus_idees">+ d\'idées</string>
+    <string name="ia_cherche">L\'IA cherche de nouvelles idées…</string>
+    <string name="ia_trouve">Nouvelles idées ajoutées !</string>
     <string name="ranger">Ranger dans une boîte</string>
     <string name="ranger_titre">Ranger dans…</string>
     <string name="boite_toutes">Toutes</string>
@@ -42,11 +47,11 @@
     <string name="surprise">Surprends-moi</string>
     <string name="ecris_une_envie">Écris d\'abord ce que tu as envie de fabriquer.</string>
     <string name="recherche_en_cours">Je cherche des idées…</string>
-    <string name="demandes_en_pause">Les nouvelles idées sont en pause.</string>
-    <string name="plus_de_demandes">Plus de demandes pour aujourd\'hui. À demain !</string>
+    <string name="demandes_en_pause">Idées en pause</string>
+    <string name="plus_de_demandes">Plus de demandes : à demain !</string>
     <plurals name="demandes_restantes">
-        <item quantity="one">Encore %1$d demande aujourd\'hui</item>
-        <item quantity="other">Encore %1$d demandes aujourd\'hui</item>
+        <item quantity="one">Encore %1$d demande</item>
+        <item quantity="other">Encore %1$d demandes</item>
     </plurals>
 
     <!-- Code d\'accès -->

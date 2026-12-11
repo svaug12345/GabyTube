@@ -18,7 +18,9 @@ Propriétaire : Sébastien (svaug12345). Tout est en français : code, commentai
   de la bibliothèque android-youtube-player 13.1.0 sous un « voile » qui attrape tous les touchers, commandes maison),
   `Serveur.kt` (appels HTTP), `MisesAJour.kt` (release GitHub → téléchargement → installateur).
   `Themes.kt` (thèmes et sous-thèmes proposés). Statuts d'une vidéo côté serveur : visible, sortie (limite),
-  retiree (parent), ecartee (« Je n'aime pas » de Gaby). Table `coeurs` : les J'aime et leur boîte.
+  retiree (parent), ecartee (« Je n'aime pas » de Gaby). Tables `coeurs` (J'aime et boîte), `coeurs_parents`
+  (J'aime parents), `sous_themes` (ajoutés par l'IA : binding `AI`, modèle llama-3.3-70b ; en local, fausse IA `IA_TEST`
+  et config `tests/config-locale.mjs` qui retire le bloc `[ai]`, sinon wrangler dev exige une connexion au compte).
 - `serveur/` : Cloudflare Worker `gabytube` (`src/index.js` + page parents `src/admin.html`) et base D1 `gabytube`
   (id `01f81bd5-b938-424f-b59c-776f53c5168f`). En ligne sur https://gabytube.sebastien-vaug.workers.dev
   (`/api/sante` pour vérifier, `/admin` pour la page parents).
@@ -41,5 +43,5 @@ Propriétaire : Sébastien (svaug12345). Tout est en français : code, commentai
   la différence avec le nouveau fichier assemblé, vérifier le SHA-256, puis `PUT` (évite de renvoyer tout le fichier).
 - Sans ces secrets (cas de la v0.1.0) : assembler avec esbuild (`--bundle --format=esm --minify --loader:.html=text`)
   et envoyer par l'API Cloudflare `PUT /accounts/{id}/workers/scripts/gabytube` (multipart : metadata + worker.js),
-  en redéclarant les bindings (`DB` en d1, et `keep_bindings: ["secret_text"]` pour garder les codes).
+  en redéclarant les bindings (`DB` en d1, `AI` en ai, et `keep_bindings: ["secret_text"]` pour garder les codes).
 - Penser à aligner `VERSION` dans `serveur/src/index.js` et `version` dans `serveur/package.json`.

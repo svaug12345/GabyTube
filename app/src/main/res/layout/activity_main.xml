@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Écran principal, de haut en bas : titre, bandeau de mise à jour, filtres, grille, zone de demande -->
+<!-- Écran principal.
+     En haut : le titre et les filtres. Ils GLISSENT hors de l'écran quand on descend dans la liste,
+     et reviennent dès qu'on remonte un peu : la grille profite de toute la hauteur.
+     En bas : la zone de demande d'idées, toujours visible, sur deux lignes serrées. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/racine"
@@ -7,142 +10,165 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <!-- Titre + bouton « à propos » -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="4dp">
-
-        <!-- Le logo : le dessin, puis « Gaby » en clair et « Tube » en teal -->
-        <ImageView
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/logo_gabytube" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="@string/logo_gaby"
-            android:textAppearance="?attr/textAppearanceHeadlineSmall"
-            android:textColor="@color/encre"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/logo_tube"
-            android:textAppearance="?attr/textAppearanceHeadlineSmall"
-            android:textColor="@color/teal"
-            android:textStyle="bold" />
-
-        <ImageButton
-            android:id="@+id/btnVue"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/changer_taille"
-            android:src="@drawable/ic_grille"
-            app:tint="?attr/colorOnSurfaceVariant" />
-
-        <ImageButton
-            android:id="@+id/btnInfo"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/a_propos_bouton"
-            android:src="@drawable/ic_info"
-            app:tint="?attr/colorOnSurfaceVariant" />
-    </LinearLayout>
-
-    <!-- Bandeau « nouvelle version disponible » (caché tant qu'il n'y en a pas) -->
-    <TextView
-        android:id="@+id/bandeauMaj"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="12dp"
-        android:layout_marginTop="4dp"
-        android:background="@drawable/fond_bandeau"
-        android:clickable="true"
-        android:focusable="true"
-        android:paddingHorizontal="14dp"
-        android:paddingVertical="10dp"
-        android:textColor="?attr/colorOnPrimaryContainer"
-        android:textStyle="bold"
-        android:visibility="gone" />
-
-    <!-- Filtres : Tout / Vidéos / Shorts / J'aime (un seul choix à la fois) -->
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/filtres"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="12dp"
-        app:selectionRequired="true"
-        app:singleLine="true"
-        app:singleSelection="true">
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipTout"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="@string/filtre_tout" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipVideos"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/filtre_videos" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipShorts"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/filtre_shorts" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipAimees"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/filtre_aimees" />
-    </com.google.android.material.chip.ChipGroup>
-
-    <!-- Les boîtes de la rubrique J'aime (visibles seulement dans cette rubrique) ; les puces sont créées par le code -->
-    <HorizontalScrollView
-        android:id="@+id/zoneBoites"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:scrollbars="none"
-        android:visibility="gone">
-
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/boites"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingHorizontal="12dp"
-            app:singleLine="true" />
-    </HorizontalScrollView>
-
-    <!-- La grille des vidéos (prend toute la place restante) -->
-    <FrameLayout
+    <!-- CoordinatorLayout : c'est lui qui coordonne « la liste défile » et « le haut se cache » -->
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@+id/haut"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/fond"
+            app:elevation="0dp"
+            app:liftOnScroll="false">
+
+            <!-- scroll|enterAlways|snap : part avec la liste, revient au moindre retour en arrière, jamais à moitié -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                app:layout_scrollFlags="scroll|enterAlways|snap">
+
+                <!-- Le logo et les deux boutons (taille des miniatures, à propos) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="4dp">
+
+                    <ImageView
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/logo_gabytube" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:text="@string/logo_gaby"
+                        android:textColor="@color/encre"
+                        android:textSize="21sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/logo_tube"
+                        android:textColor="@color/teal"
+                        android:textSize="21sp"
+                        android:textStyle="bold" />
+
+                    <ImageButton
+                        android:id="@+id/btnVue"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/changer_taille"
+                        android:src="@drawable/ic_grille"
+                        app:tint="?attr/colorOnSurfaceVariant" />
+
+                    <ImageButton
+                        android:id="@+id/btnInfo"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/a_propos_bouton"
+                        android:src="@drawable/ic_info"
+                        app:tint="?attr/colorOnSurfaceVariant" />
+                </LinearLayout>
+
+                <!-- Bandeau « nouvelle version disponible » (caché tant qu'il n'y en a pas) -->
+                <TextView
+                    android:id="@+id/bandeauMaj"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="12dp"
+                    android:layout_marginBottom="4dp"
+                    android:background="@drawable/fond_bandeau"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="8dp"
+                    android:textColor="?attr/colorOnPrimaryContainer"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <!-- Filtres : Tout / Vidéos / Shorts / J'aime (un seul choix à la fois) -->
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/filtres"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="12dp"
+                    android:paddingBottom="4dp"
+                    app:selectionRequired="true"
+                    app:singleLine="true"
+                    app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipTout"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="@string/filtre_tout"
+                    app:ensureMinTouchTargetSize="false" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipVideos"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filtre_videos"
+                    app:ensureMinTouchTargetSize="false" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipShorts"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filtre_shorts"
+                    app:ensureMinTouchTargetSize="false" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipAimees"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filtre_aimees"
+                    app:ensureMinTouchTargetSize="false" />
+                </com.google.android.material.chip.ChipGroup>
+
+                <!-- Les boîtes de la rubrique J'aime (visibles seulement dans cette rubrique) ; les puces sont créées par le code -->
+                <HorizontalScrollView
+                    android:id="@+id/zoneBoites"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:scrollbars="none"
+                    android:visibility="gone">
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/boites"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="12dp"
+                        android:paddingBottom="4dp"
+                        app:singleLine="true" />
+                </HorizontalScrollView>
+            </LinearLayout>
+        </com.google.android.material.appbar.AppBarLayout>
+
+        <!-- La grille des vidéos. layout_behavior : « place-toi sous le haut, et préviens-le quand tu défiles » -->
         <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
             android:id="@+id/rafraichir"
             android:layout_width="match_parent"
-            android:layout_height="match_parent">
+            android:layout_height="match_parent"
+            app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/liste"
@@ -163,7 +189,7 @@
             android:textAppearance="?attr/textAppearanceBodyLarge"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone" />
-    </FrameLayout>
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
     <!-- Zone de demande d'idées, toujours visible en bas -->
     <LinearLayout
@@ -173,14 +199,13 @@
         android:background="@drawable/fond_panneau"
         android:orientation="vertical"
         android:paddingHorizontal="12dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="6dp">
+        android:paddingTop="6dp">
 
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/progression"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
+            android:layout_marginBottom="4dp"
             android:indeterminate="true"
             android:visibility="gone" />
 
@@ -216,34 +241,51 @@
                 app:icon="@drawable/ic_etincelles" />
         </LinearLayout>
 
+        <!-- Deuxième ligne, basse : surprise, thèmes, et ce qu'il reste comme demandes -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="34dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
+            <TextView
                 android:id="@+id/btnSurprise"
-                style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/surprise" />
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingHorizontal="10dp"
+                android:text="@string/surprise"
+                android:textColor="@color/couleur_lien"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
-            <com.google.android.material.button.MaterialButton
+            <TextView
                 android:id="@+id/btnThemes"
-                style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/themes" />
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingHorizontal="10dp"
+                android:text="@string/themes"
+                android:textColor="@color/teal"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/reste"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:ellipsize="end"
                 android:gravity="end"
-                android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="?attr/colorOnSurfaceVariant" />
+                android:maxLines="1"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

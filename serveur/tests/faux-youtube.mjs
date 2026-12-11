@@ -64,6 +64,10 @@ export function demarrer(port) {
       return envoyer(303, undefined, { location: '/watch?v=' + short[1] });
     }
 
+    // Une fausse IA : elle répond exprès avec des lignes à nettoyer ou à jeter
+    if (url.pathname === '/ia') {
+      return envoyer(200, { response: 'papier mâché\n1. Boîte en papier.\n- Voici une phrase beaucoup trop longue pour être un sous-thème valable\n<b>piège</b>\norigami facile\ncarte de vœux' });
+    }
     if (url.pathname === '/oembed') return envoyer(200, { title: 'Titre oEmbed', author_name: 'Auteur oEmbed' });
     envoyer(404, { error: { message: 'inconnu' } });
   });

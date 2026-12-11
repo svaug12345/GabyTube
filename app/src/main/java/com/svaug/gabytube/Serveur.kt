@@ -4,6 +4,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
@@ -16,6 +17,7 @@ data class Video(
     val short: Boolean,    // true = vidéo verticale « Short »
     val aime: Boolean,     // true = Gaby a mis un cœur
     val boite: String?,    // la boîte où elle a rangé cette vidéo aimée (null = pas rangée)
+    val parent: Boolean,   // true = « J'aime parents » : poussée par papa ou maman
     val ajouteeLe: Long,
 ) {
     /** Petite image pour la grille (YouTube la fournit pour chaque vidéo). */
@@ -32,6 +34,8 @@ data class Liste(
     val pause: Boolean,          // true = un parent a mis les demandes en pause
     val ajoutees: List<String>,  // identifiants des vidéos qui viennent d'être ajoutées
     val message: String?,        // petit mot à afficher (« 4 nouvelles idées ! »)
+    // Les sous-thèmes ajoutés par l'IA, sous la forme (thème, sous-thème). null = le serveur n'en parle pas cette fois.
+    val sousThemes: List<Pair<String, String>>?,
 )
 
 /** Le serveur a refusé : `statut` est le code HTTP (401 = mauvais code, 429 = quota…). */
@@ -110,6 +114,26 @@ object Serveur {
         appeler(code, "ecarter", JSONObject().put("id", id))
     }
 
+    /**
+     * Le « + d'idées » d'un thème : le serveur demande à une IA de nouveaux sous-thèmes
+     * (en lui donnant ceux qui existent déjà) et renvoie la liste complète des sous-thèmes ajoutés.
+     */
+    fun plusDeSousThemes(code: String, theme: String, existants: List<String>): List<Pair<String, String>> {
+        val corps = JSONObject().put("theme", theme).put("existants", JSONArray(existants))
+        return lireSousThemes(appeler(code, "themes/plus", corps)) ?: emptyList()
+    }
+
+    /** Lit la liste « sous_themes » d'une réponse, si elle y est. */
+    private fun lireSousThemes(json: JSONObject): List<Pair<String, String>>? {
+        val tableau = json.optJSONArray("sous_themes") ?: return null
+        val liste = mutableListOf<Pair<String, String>>()
+        for (i in 0 until tableau.length()) {
+            val t = tableau.getJSONObject(i)
+            liste += t.optString("theme") to t.optString("texte")
+        }
+        return liste
+    }
+
     /** Transforme le JSON du serveur en objets Kotlin. */
     private fun lire(json: JSONObject): Liste {
         val videos = mutableListOf<Video>()
@@ -126,6 +150,7 @@ object Serveur {
                     aime = v.optInt("aime") == 1,
                     // isNull : en JSON, « pas de boîte » arrive sous la forme null
                     boite = if (v.isNull("boite")) null else v.optString("boite").ifEmpty { null },
+                    parent = v.optInt("parent") == 1,
                     ajouteeLe = v.optLong("ajoutee_le"),
                 )
             }
@@ -138,6 +163,7 @@ object Serveur {
             pause = json.optBoolean("pause"),
             ajoutees = ajoutees,
             message = if (json.has("message")) json.getString("message") else null,
+            sousThemes = lireSousThemes(json),
         )
     }
 }

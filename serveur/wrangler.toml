@@ -15,3 +15,8 @@ database_id = "01f81bd5-b938-424f-b59c-776f53c5168f"
 
 # Les secrets (CODE_APP, CODE_ADMIN, YOUTUBE_API_KEY) ne sont PAS ici :
 # ils se règlent dans Cloudflare (Workers → gabytube → Settings → Variables and Secrets).
+
+# L'IA de Cloudflare (Workers AI), utilisée par le « + » des thèmes pour inventer des sous-thèmes.
+# En local et dans les tests, on ne l'appelle pas : une fausse IA la remplace (variable IA_TEST).
+[ai]
+binding = "AI"

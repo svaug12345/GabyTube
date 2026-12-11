@@ -14,6 +14,11 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.widget.NestedScrollView
+import android.view.Gravity
+import android.view.View
+import android.widget.Toast
+import com.google.android.material.appbar.AppBarLayout
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
@@ -43,6 +48,11 @@ import java.io.IOException
  */
 class MainActivity : AppCompatActivity() {
 
+    companion object {
+        // Nom interne de la « boîte » des J'aime parents (un nom que Gaby ne peut pas taper : il commence par un caractère invisible)
+        private const val BOITE_PARENTS = "\u0000parents"
+    }
+
     private lateinit var b: ActivityMainBinding
     private val reglages by lazy { getSharedPreferences("gabytube", Context.MODE_PRIVATE) }
     private val adaptateur = VideoAdapter(
@@ -52,6 +62,7 @@ class MainActivity : AppCompatActivity() {
         auRangement = { choisirBoite(it) },
     )
     private var boiteChoisie: String? = null        // la boîte affichée dans la rubrique J'aime (null = toutes)
+    private var sousThemesAjoutes: List<Pair<String, String>> = emptyList()   // (thème, sous-thème) inventés par l'IA
 
     private var toutes: List<Video> = emptyList()   // la liste complète reçue du serveur
     private var reste = 0                           // demandes encore possibles aujourd'hui
@@ -74,7 +85,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Nombre de miniatures par ligne : 1 (grandes), 2 (moyennes) ou 3 (petites). */
     private var colonnes: Int
-        get() = reglages.getInt("colonnes", 2).coerceIn(1, 3)
+        get() = reglages.getInt("colonnes", 1).coerceIn(1, 3)   // par défaut : les grandes miniatures
         set(valeur) = reglages.edit().putInt("colonnes", valeur).apply()
 
     /** Les boîtes que Gaby a créées elle-même (en plus de « À faire » et « Déjà fait »). */
@@ -103,12 +114,17 @@ class MainActivity : AppCompatActivity() {
         // La grille : le bouton en haut à droite fait tourner entre 1, 2 et 3 miniatures par ligne
         b.liste.layoutManager = GridLayoutManager(this, colonnes)
         b.liste.adapter = adaptateur
-        adaptateur.compact = colonnes >= 3
+        adaptateur.colonnes = colonnes
         b.btnVue.setOnClickListener {
             colonnes = if (colonnes >= 3) 1 else colonnes + 1
             (b.liste.layoutManager as GridLayoutManager).spanCount = colonnes
-            adaptateur.compact = colonnes >= 3
+            adaptateur.colonnes = colonnes
         }
+        // « Tirer pour rafraîchir » seulement quand le haut de l'écran est entièrement revenu :
+        // sinon le geste se mélangerait avec celui qui fait redescendre le titre et les filtres.
+        b.haut.addOnOffsetChangedListener(AppBarLayout.OnOffsetChangedListener { _, decalage ->
+            b.rafraichir.isEnabled = decalage == 0
+        })
         b.btnThemes.setOnClickListener { montrerThemes() }
 
         b.rafraichir.setOnRefreshListener { charger() }
@@ -156,6 +172,7 @@ class MainActivity : AppCompatActivity() {
     /** Range ce que le serveur a renvoyé, puis redessine. */
     private fun recevoir(liste: Liste, remonter: Boolean = false) {
         toutes = liste.videos
+        liste.sousThemes?.let { sousThemesAjoutes = it }
         reste = liste.reste
         enPause = liste.pause
         dernierChargement = System.currentTimeMillis()
@@ -171,7 +188,14 @@ class MainActivity : AppCompatActivity() {
         val visibles = when (b.filtres.checkedChipId) {
             R.id.chipVideos -> toutes.filter { !it.short }
             R.id.chipShorts -> toutes.filter { it.short }
-            R.id.chipAimees -> toutes.filter { it.aime && (boiteChoisie == null || it.boite == boiteChoisie) }
+            // La rubrique J'aime réunit les cœurs de Gaby et les « J'aime parents »
+            R.id.chipAimees -> toutes.filter {
+                when (boiteChoisie) {
+                    null -> it.aime || it.parent
+                    BOITE_PARENTS -> it.parent
+                    else -> it.aime && it.boite == boiteChoisie
+                }
+            }
             else -> toutes
         }
         // Les boîtes n'apparaissent que dans la rubrique J'aime
@@ -254,13 +278,26 @@ class MainActivity : AppCompatActivity() {
     /** Dessine la rangée de puces « Toutes · À faire · Déjà fait · … » avec le nombre de vidéos de chacune. */
     private fun dessinerBoites() {
         val aimees = toutes.filter { it.aime }
-        if (boiteChoisie != null && boiteChoisie !in nomsBoites()) boiteChoisie = null
+        val parents = toutes.count { it.parent }
+        if (boiteChoisie != null && boiteChoisie != BOITE_PARENTS && boiteChoisie !in nomsBoites()) boiteChoisie = null
+        if (boiteChoisie == BOITE_PARENTS && parents == 0) boiteChoisie = null
         b.boites.removeAllViews()
-        val choix: List<String?> = listOf<String?>(null) + nomsBoites()
+        // « Toutes », puis « ♥ Parents » s'il y en a, puis les boîtes de Gaby
+        val choix: List<String?> = listOf<String?>(null) + (if (parents > 0) listOf(BOITE_PARENTS) else emptyList()) + nomsBoites()
         for (nom in choix) {
-            val nombre = if (nom == null) aimees.size else aimees.count { it.boite == nom }
+            val nombre = when (nom) {
+                null -> toutes.count { it.aime || it.parent }
+                BOITE_PARENTS -> parents
+                else -> aimees.count { it.boite == nom }
+            }
+            val titre = when (nom) {
+                null -> getString(R.string.boite_toutes)
+                BOITE_PARENTS -> getString(R.string.boite_parents)
+                else -> nom
+            }
             val puce = Chip(this)
-            puce.text = "${nom ?: getString(R.string.boite_toutes)} ($nombre)"
+            puce.setEnsureMinTouchTargetSize(false)   // puce basse : on gagne de la hauteur
+            puce.text = "$titre ($nombre)"
             puce.isCheckable = true
             puce.isChecked = nom == boiteChoisie
             puce.setOnClickListener {
@@ -334,8 +371,9 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ les thèmes
 
     /**
-     * Ouvre un panneau qui monte du bas de l'écran, avec les thèmes et leurs sous-thèmes.
-     * Toucher un sous-thème lance une demande d'idées, exactement comme si Gaby l'avait tapé.
+     * Ouvre un panneau qui monte du bas de l'écran, avec les thèmes.
+     * Chaque thème est replié : on le touche pour voir ses sous-thèmes. Toucher un sous-thème lance
+     * une demande d'idées. « + d'idées » demande à l'IA d'inventer de nouveaux sous-thèmes pour ce thème.
      */
     private fun montrerThemes() {
         val panneau = BottomSheetDialog(this)
@@ -348,29 +386,82 @@ class MainActivity : AppCompatActivity() {
             text = getString(R.string.themes_titre)
             textSize = 20f
             setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, 0, 0, marge / 2)
         })
-        for ((theme, sousThemes) in Themes.LISTE) {
-            colonne.addView(TextView(this).apply {
-                text = theme
-                textSize = 15f
+
+        for ((theme, deBase) in Themes.LISTE) {
+            val groupe = ChipGroup(this).apply { visibility = View.GONE }   // replié au départ
+
+            // (Re)dessine les puces du thème : celles de l'appli, puis celles ajoutées par l'IA
+            fun remplir() {
+                groupe.removeAllViews()
+                val tous = (deBase + sousThemesAjoutes.filter { it.first == theme }.map { it.second }).distinct()
+                for (sousTheme in tous) {
+                    val puce = Chip(this)
+                    puce.text = sousTheme
+                    puce.setOnClickListener {
+                        panneau.dismiss()
+                        demander(sousTheme)
+                    }
+                    groupe.addView(puce)
+                }
+            }
+            remplir()
+
+            // La ligne du thème : son nom (on le touche pour déplier) et « + d'idées » à droite
+            val nom = TextView(this).apply {
+                text = "▸ $theme"
+                textSize = 16f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(ContextCompat.getColor(this@MainActivity, R.color.teal))
-                setPadding(0, marge, 0, marge / 4)
-            })
-            val groupe = ChipGroup(this)
-            for (sousTheme in sousThemes) {
-                val puce = Chip(this)
-                puce.text = sousTheme
-                puce.setOnClickListener {
-                    panneau.dismiss()
-                    demander(sousTheme)
-                }
-                groupe.addView(puce)
+                setPadding(0, marge * 3 / 4, 0, marge * 3 / 4)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
+            fun deplier(ouvert: Boolean) {
+                groupe.visibility = if (ouvert) View.VISIBLE else View.GONE
+                nom.text = (if (ouvert) "▾ " else "▸ ") + theme
+            }
+            nom.setOnClickListener { deplier(groupe.visibility != View.VISIBLE) }
+
+            val plus = TextView(this).apply {
+                text = getString(R.string.plus_idees)
+                textSize = 14f
+                setTextColor(ContextCompat.getColorStateList(this@MainActivity, R.color.couleur_lien))
+                setPadding(marge, marge * 3 / 4, 0, marge * 3 / 4)
+            }
+            plus.setOnClickListener {
+                plus.isEnabled = false   // un seul appel à la fois
+                plus.text = getString(R.string.ia_cherche)
+                val existants = (deBase + sousThemesAjoutes.filter { it.first == theme }.map { it.second })
+                lifecycleScope.launch {
+                    val resultat = withContext(Dispatchers.IO) { runCatching { Serveur.plusDeSousThemes(code, theme, existants) } }
+                    plus.isEnabled = true
+                    plus.text = getString(R.string.plus_idees)
+                    resultat.onSuccess {
+                        sousThemesAjoutes = it
+                        remplir()
+                        deplier(true)
+                        Toast.makeText(this@MainActivity, R.string.ia_trouve, Toast.LENGTH_SHORT).show()
+                    }.onFailure {
+                        val message = (it as? ErreurServeur)?.message ?: getString(R.string.pas_de_connexion)
+                        Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+
+            colonne.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(nom)
+                addView(plus)
+            })
             colonne.addView(groupe)
         }
-        // NestedScrollView : la liste est longue, elle défile à l'intérieur du panneau
+        // NestedScrollView : la liste peut dépasser l'écran, elle défile à l'intérieur du panneau
         panneau.setContentView(NestedScrollView(this).apply { addView(colonne) })
+        // Ouvert en grand tout de suite (par défaut, ce genre de panneau ne monte qu'à mi-écran)
+        panneau.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        panneau.behavior.skipCollapsed = true
         panneau.show()
     }
 

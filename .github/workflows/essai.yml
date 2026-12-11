@@ -41,7 +41,7 @@ jobs:
           npm ci
           printf 'CODE_APP=essai-1234\nCODE_ADMIN=admin-essai\n' > .dev.vars
           nohup node -e "import('./tests/faux-youtube.mjs').then((m) => m.demarrer(8799))" > /tmp/faux-youtube.log 2>&1 &
-          nohup npx wrangler dev --ip 0.0.0.0 --port 8787 --var YT_API:http://127.0.0.1:8799/v3 --var YT_WEB:http://127.0.0.1:8799 --show-interactive-dev-session=false > /tmp/serveur.log 2>&1 &
+          nohup npx wrangler dev --config "$(node tests/config-locale.mjs)" --ip 0.0.0.0 --port 8787 --var YT_API:http://127.0.0.1:8799/v3 --var YT_WEB:http://127.0.0.1:8799 --var IA_TEST:http://127.0.0.1:8799/ia --show-interactive-dev-session=false > /tmp/serveur.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8787/api/sante && break; sleep 1; done
           curl -sf http://127.0.0.1:8787/api/sante || (cat /tmp/serveur.log; exit 1)
 

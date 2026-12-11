@@ -8,6 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { demarrer, appels } from './faux-youtube.mjs';
+import { configLocale } from './config-locale.mjs';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = 8787, PORT_YT = 8799;
@@ -21,8 +22,8 @@ const faux = await demarrer(PORT_YT);
 // Par défaut on teste src/index.js. Pour tester un fichier déjà assemblé (celui qu'on met en ligne) :
 //   GABYTUBE_SCRIPT=dist/worker.min.js npm test
 const script = process.env.GABYTUBE_SCRIPT ? [process.env.GABYTUBE_SCRIPT, '--no-bundle'] : [];
-const worker = spawn('npx', ['wrangler', 'dev', ...script, '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', dossier,
-  '--var', `YT_API:http://127.0.0.1:${PORT_YT}/v3`, '--var', `YT_WEB:http://127.0.0.1:${PORT_YT}`,
+const worker = spawn('npx', ['wrangler', 'dev', ...script, '--config', configLocale(), '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', dossier,
+  '--var', `YT_API:http://127.0.0.1:${PORT_YT}/v3`, '--var', `YT_WEB:http://127.0.0.1:${PORT_YT}`, '--var', `IA_TEST:http://127.0.0.1:${PORT_YT}/ia`,
   '--show-interactive-dev-session=false'], { cwd: racine, detached: true, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } });
 let journal = '';
 worker.stdout.on('data', (d) => { journal += d; });
@@ -304,6 +305,33 @@ try {
     assert.ok(!r.ajoutees.includes(cible));
     await admin('remettre', { id: cible });
     assert.equal((await app('videos')).videos[0].id, cible);
+  });
+
+  await test('J\'aime parents : une vidéo poussée par un parent y arrive, ne sort pas de la liste, se retire', async () => {
+    const e = await admin('ajouter', { url: 'https://youtu.be/GEN00000010' });
+    assert.equal(e.videos.find((v) => v.id === 'GEN00000010').parent, 1);
+    assert.equal((await app('videos')).videos.find((v) => v.id === 'GEN00000010').parent, 1);
+    await admin('reglages', { demandes_par_jour: 50 });
+    await app('demande', { texte: 'scoubidou' });
+    await app('demande', { texte: 'tricotin' });
+    assert.ok((await app('videos')).videos.some((v) => v.id === 'GEN00000010'), 'protégée de la limite');
+    const autre = (await app('videos')).videos.find((v) => !v.parent).id;
+    assert.equal((await admin('recommander', { id: autre, oui: true })).videos.find((v) => v.id === autre).parent, 1);
+    assert.equal((await admin('recommander', { id: autre, oui: false })).videos.find((v) => v.id === autre).parent, 0);
+    await app('ecarter', { id: 'GEN00000010' }); // Gaby peut quand même dire qu'elle n'aime pas
+    assert.equal((await admin('etat')).videos.find((v) => v.id === 'GEN00000010').parent, 0);
+  });
+
+  await test('thèmes : le « + » demande des sous-thèmes à l\'IA et ne garde que ce qui y ressemble', async () => {
+    const r = await app('themes/plus', { theme: 'Papier', existants: ['origami facile', 'kirigami'] });
+    assert.equal(r.statut, 200);
+    // gardés : nettoyés (numéro, point, majuscule) ; jetés : la phrase trop longue, le HTML, le doublon « origami facile »
+    assert.deepEqual(r.ajoutes, ['papier mâché', 'boîte en papier', 'carte de vœux']);
+    assert.deepEqual((await app('videos')).sous_themes, r.sous_themes);
+    assert.equal(r.sous_themes[0].theme, 'Papier');
+    assert.equal((await app('themes/plus', {})).statut, 400);
+    const e = await admin('sous_theme', { theme: 'Papier', texte: 'papier mâché' });
+    assert.deepEqual(e.sous_themes.map((t) => t.texte), ['boîte en papier', 'carte de vœux']);
   });
 
   await test('l\'historique garde tout ce que Gaby a eu sous les yeux', async () => {
