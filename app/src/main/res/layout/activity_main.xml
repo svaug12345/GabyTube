@@ -32,7 +32,7 @@
                 app:layout_scrollFlags="scroll|enterAlways|snap">
 
                 <!-- La bande du haut : le logo (on le touche pour « à propos » et les mises à jour),
-                     puis au même niveau Idées, J'aime, et Masquées quand il y a des vidéos masquées -->
+                     puis au même niveau trois pictos : les étincelles (Idées), le cœur (J'aime), et l'œil barré (Masquées) quand il y a des vidéos masquées -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="58dp"
@@ -82,31 +82,21 @@
                     <!-- Déplie (ou replie) la zone de recherche d'idées -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnOuvrirIdees"
-                        style="@style/Widget.Material3.Button.TonalButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="42dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="0dp"
-                        android:paddingHorizontal="12dp"
-                        android:text="@string/idees"
-                        app:icon="@drawable/ic_etincelles"
-                        app:iconPadding="4dp" />
+                        style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/idees"
+                        app:icon="@drawable/ic_etincelles" />
 
                     <!-- Affiche seulement les vidéos aimées (un second appui revient à toute la liste) -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnAimees"
-                        style="@style/Widget.Material3.Button.TonalButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="42dp"
-                        android:layout_marginStart="6dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="0dp"
-                        android:paddingHorizontal="12dp"
-                        android:text="@string/filtre_aimees"
-                        app:icon="@drawable/ic_coeur_plein"
-                        app:iconPadding="4dp" />
+                        style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="4dp"
+                        android:contentDescription="@string/filtre_aimees"
+                        app:icon="@drawable/ic_coeur_plein" />
 
                     <!-- Les vidéos masquées d'un glissement de doigt ; le texte est leur nombre. Caché s'il n'y en a aucune. -->
                     <com.google.android.material.button.MaterialButton

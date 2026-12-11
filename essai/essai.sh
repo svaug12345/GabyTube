@@ -84,7 +84,7 @@ $UI shot 13-fin
 voir "Retour à mes vidéos" 20 "à la fin, le bouton Retour à mes vidéos apparaît"
 $UI tap-text "Retour à mes vidéos"
 fi
-voir "J'aime" 15 "retour à la liste"
+if $UI has-id btnAimees 15; then ok "retour à la liste"; else echec "retour à la liste"; fi
 if $UI no-text "Nouveau"; then ok "l'étiquette Nouveau disparaît une fois la vidéo ouverte"; else echec "l'étiquette Nouveau disparaît une fois la vidéo ouverte"; fi
 $UI shot 14-retour-liste
 
@@ -129,7 +129,7 @@ $UI tap-id btnAimees   # second appui : retour à toute la liste
 echo "=== 4. Retrait par un parent"
 admin retirer '{"id":"HOW00000009"}'
 $UI tap-text "Tuto carton n°9"
-voir "J'aime" 30 "une vidéo retirée entre-temps par un parent ne se lit pas (retour à la liste)"
+if $UI has-id btnAimees 30; then ok "une vidéo retirée entre-temps par un parent ne se lit pas (retour à la liste)"; else echec "une vidéo retirée entre-temps par un parent ne se lit pas (retour à la liste)"; fi
 $UI shot 30-retiree
 
 echo "=== 4 bis. Thèmes, boîtes, je n'aime pas"
