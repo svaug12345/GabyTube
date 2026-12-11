@@ -84,6 +84,10 @@ def main():
             sys.exit(1)
         adb("shell", "input", "tap", str(n["droite"] - 45), str(n["y"]))
         sys.exit(0)
+    if cmd == "swipe-gauche":   # glisse le doigt de droite à gauche, sur la première vidéo
+        l, h = map(int, re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size")).groups())
+        adb("shell", "input", "swipe", str(int(l * 0.9)), str(int(h * 0.30)), str(int(l * 0.05)), str(int(h * 0.30)), "250")
+        sys.exit(0)
     if cmd == "tap-centre":
         l, h = map(int, re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size")).groups())
         adb("shell", "input", "tap", str(l // 2), str(h // 2))

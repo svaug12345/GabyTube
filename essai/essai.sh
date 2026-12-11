@@ -75,7 +75,7 @@ $UI shot 13-fin
 voir "Retour à mes vidéos" 20 "à la fin, le bouton Retour à mes vidéos apparaît"
 $UI tap-text "Retour à mes vidéos"
 fi
-voir "Shorts" 15 "retour à la liste"
+voir "J'aime" 15 "retour à la liste"
 if $UI no-text "Nouveau"; then ok "l'étiquette Nouveau disparaît une fois la vidéo ouverte"; else echec "l'étiquette Nouveau disparaît une fois la vidéo ouverte"; fi
 $UI shot 14-retour-liste
 
@@ -94,25 +94,32 @@ $UI tap-text "Chercher"
 voir "Tuto carton n°9" 40 "une demande écrite ajoute des vidéos"
 idees; voir "Encore 3 demandes" 10 "le compteur descend encore"; $UI tap-id btnOuvrirIdees; sleep 1
 $UI shot 22-demande
-$UI tap-text "Shorts"
-voir "Tuto carton n°5" 10 "le filtre Shorts montre le Short"
-if $UI no-text "Tuto carton n°6"; then ok "le filtre Shorts cache les vidéos classiques"; else echec "le filtre Shorts cache les vidéos classiques"; fi
-$UI shot 23-shorts
-$UI tap-text "Tout"
+
+echo "=== 3 a. Masquer d'un glissement"
+$UI swipe-gauche; sleep 2
+voir "Vidéo masquée" 5 "glisser une vidéo la masque"
+if $UI no-text "Tuto carton n°9"; then ok "la vidéo masquée quitte la liste"; else echec "la vidéo masquée quitte la liste"; fi
+$UI shot 23-masquee
+$UI tap-id btnMasquees; sleep 1
+voir "Tuto carton n°9" 5 "le bouton Masquées permet de la revoir"
+$UI shot 24-vue-masquees
+$UI tap-id demasquer; sleep 2
+voir "Tuto carton n°9" 5 "l'œil la remet dans la liste"
+if $UI has-id btnMasquees 2; then echec "le bouton Masquées disparaît quand il n'y a plus rien de masqué"; else ok "le bouton Masquées disparaît quand il n'y a plus rien de masqué"; fi
 
 echo "=== 3 bis. J'aime"
 $UI tap-id coeur; sleep 2          # le cœur de la première vidéo de la grille
-$UI tap-text "J'aime"              # le filtre
+$UI tap-id btnAimees               # la rubrique J'aime
 sleep 1
 voir "Toutes (2)" 5 "la rubrique J'aime réunit la vidéo aimée et celle poussée par un parent"
 voir "♥ Parents (1)" 5 "la boîte des J'aime parents apparaît"
 $UI shot 25-jaime
-$UI tap-text "Tout"
+$UI tap-id btnAimees   # second appui : retour à toute la liste
 
 echo "=== 4. Retrait par un parent"
 admin retirer '{"id":"HOW00000009"}'
 $UI tap-text "Tuto carton n°9"
-voir "Shorts" 30 "une vidéo retirée entre-temps par un parent ne se lit pas (retour à la liste)"
+voir "J'aime" 30 "une vidéo retirée entre-temps par un parent ne se lit pas (retour à la liste)"
 $UI shot 30-retiree
 
 echo "=== 4 bis. Thèmes, boîtes, je n'aime pas"
@@ -130,10 +137,10 @@ $UI tap-id coeur; sleep 2
 $UI tap-id rangement
 voir "Nouvelle boîte" 10 "le petit dossier d'une vidéo aimée propose les boîtes"
 $UI tap-text "À faire"; sleep 2
-$UI tap-text "J'aime"
+$UI tap-id btnAimees
 voir "À faire (1)" 10 "la rubrique J'aime montre les boîtes et leur contenu"
 $UI shot 32-boites
-$UI tap-text "Tout"
+$UI tap-id btnAimees
 $UI tap-id pouce
 voir "disparaître" 10 "le pouce vers le bas demande confirmation"
 $UI shot 33-je-n-aime-pas

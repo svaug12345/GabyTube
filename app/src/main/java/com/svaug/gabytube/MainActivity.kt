@@ -8,7 +8,11 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.content.res.ColorStateList
 import android.graphics.Color
+import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.button.MaterialButton
 import android.graphics.Typeface
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -60,7 +64,12 @@ class MainActivity : AppCompatActivity() {
         auCoeur = { basculerCoeur(it) },
         auPouce = { ecarter(it) },
         auRangement = { choisirBoite(it) },
+        auDemasquage = { masquer(it, false) },
     )
+
+    /** Ce que montre l'écran : toute la liste, seulement les « J'aime », ou les vidéos masquées. */
+    private enum class Vue { TOUT, AIMEES, MASQUEES }
+    private var vue = Vue.TOUT
     private var boiteChoisie: String? = null        // la boîte affichée dans la rubrique J'aime (null = toutes)
     private var sousThemesAjoutes: List<Pair<String, String>> = emptyList()   // (thème, sous-thème) inventés par l'IA
 
@@ -82,6 +91,14 @@ class MainActivity : AppCompatActivity() {
     private var ouvertes: Set<String>
         get() = reglages.getStringSet("ouvertes", emptySet()) ?: emptySet()
         set(valeur) = reglages.edit().putStringSet("ouvertes", valeur).apply()
+
+    /**
+     * Les vidéos que Gaby a masquées d'un glissement de doigt. Ce n'est qu'un rangement sur CE téléphone :
+     * la vidéo reste dans sa liste côté serveur, elle est juste sortie de l'écran tant qu'elle ne la remet pas.
+     */
+    private var masquees: Set<String>
+        get() = reglages.getStringSet("masquees", emptySet()) ?: emptySet()
+        set(valeur) = reglages.edit().putStringSet("masquees", valeur).apply()
 
     /** Les boîtes que Gaby a créées elle-même (en plus de « À faire » et « Déjà fait »). */
     private var boitesPerso: Set<String>
@@ -121,7 +138,21 @@ class MainActivity : AppCompatActivity() {
         b.btnThemes.setOnClickListener { montrerThemes() }
 
         b.rafraichir.setOnRefreshListener { charger() }
-        b.filtres.setOnCheckedStateChangeListener { _, _ -> afficher() }
+        // J'aime et Masquées : un appui montre la vue, un second appui revient à toute la liste
+        b.btnAimees.setOnClickListener { changerVue(if (vue == Vue.AIMEES) Vue.TOUT else Vue.AIMEES) }
+        b.btnMasquees.setOnClickListener { changerVue(if (vue == Vue.MASQUEES) Vue.TOUT else Vue.MASQUEES) }
+
+        // Glisser une vidéo vers la gauche ou la droite la masque (ou la remet, dans la vue Masquées).
+        // ItemTouchHelper : l'outil d'Android qui suit le doigt sur les cases d'une liste.
+        ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT) {
+            // on ne gère pas le déplacement vers le haut ou le bas (réordonner), seulement le glissement de côté
+            override fun onMove(liste: RecyclerView, a: RecyclerView.ViewHolder, c: RecyclerView.ViewHolder) = false
+
+            override fun onSwiped(case: RecyclerView.ViewHolder, direction: Int) {
+                val video = adaptateur.currentList.getOrNull(case.bindingAdapterPosition)?.video
+                if (video == null) afficher() else masquer(video, vue != Vue.MASQUEES)
+            }
+        }).attachToRecyclerView(b.liste)
         b.btnInfo.setOnClickListener { aPropos() }
         b.bandeauMaj.setOnClickListener { nouvelleVersion?.let { installerMaj(it) } }
 
@@ -172,27 +203,31 @@ class MainActivity : AppCompatActivity() {
         // on oublie les « déjà ouvertes » qui ne sont plus dans la liste
         val presentes = toutes.map { it.id }.toSet()
         ouvertes = ouvertes.filter { it in presentes }.toSet()
+        masquees = masquees.filter { it in presentes }.toSet()
         afficher(remonter)
         majZoneDemande()
     }
 
-    /** Dessine la grille selon le filtre choisi (Tout / Vidéos / Shorts / J'aime). */
+    /** Dessine la liste selon la vue choisie (tout, J'aime ou masquées). */
     private fun afficher(remonter: Boolean = false) {
-        val visibles = when (b.filtres.checkedChipId) {
-            R.id.chipVideos -> toutes.filter { !it.short }
-            R.id.chipShorts -> toutes.filter { it.short }
-            // La rubrique J'aime réunit les cœurs de Gaby et les « J'aime parents »
-            R.id.chipAimees -> toutes.filter {
-                when (boiteChoisie) {
+        val cachees = masquees
+        if (vue == Vue.MASQUEES && toutes.none { it.id in cachees }) vue = Vue.TOUT   // plus rien de masqué : retour à la liste
+        val visibles = when (vue) {
+            Vue.MASQUEES -> toutes.filter { it.id in cachees }
+            // La rubrique J'aime réunit les cœurs de Gaby et les « J'aime parents » (sauf ceux qu'elle a masqués)
+            Vue.AIMEES -> toutes.filter {
+                it.id !in cachees && when (boiteChoisie) {
                     null -> it.aime || it.parent
                     BOITE_PARENTS -> it.parent
                     else -> it.aime && it.boite == boiteChoisie
                 }
             }
-            else -> toutes
+            Vue.TOUT -> toutes.filter { it.id !in cachees }
         }
+        dessinerBoutonsDuHaut(toutes.count { it.id in cachees })
+        adaptateur.vueMasquees = vue == Vue.MASQUEES
         // Les boîtes n'apparaissent que dans la rubrique J'aime
-        val dansAimees = b.filtres.checkedChipId == R.id.chipAimees
+        val dansAimees = vue == Vue.AIMEES
         b.zoneBoites.isVisible = dansAimees
         if (dansAimees) dessinerBoites()
         val dejaOuvertes = ouvertes
@@ -205,9 +240,42 @@ class MainActivity : AppCompatActivity() {
                 toutes.isEmpty() -> R.string.liste_vide
                 dansAimees && boiteChoisie != null -> R.string.boite_vide
                 dansAimees -> R.string.aimees_vide
-                else -> R.string.filtre_vide
+                else -> R.string.tout_masque
             }
         )
+    }
+
+    /** Passe d'une vue à l'autre et remonte en haut de la liste. */
+    private fun changerVue(nouvelle: Vue) {
+        vue = nouvelle
+        afficher(remonter = true)
+    }
+
+    /** Colore le bouton de la vue active, et montre « Masquées » (avec leur nombre) seulement s'il y en a. */
+    private fun dessinerBoutonsDuHaut(nombreMasquees: Int) {
+        fun colorer(bouton: MaterialButton, actif: Boolean) {
+            val fond = ContextCompat.getColor(this, if (actif) R.color.teal else R.color.teal_doux)
+            val texte = ContextCompat.getColor(this, if (actif) R.color.sur_teal else R.color.encre)
+            bouton.backgroundTintList = ColorStateList.valueOf(fond)
+            bouton.setTextColor(texte)
+            bouton.iconTint = ColorStateList.valueOf(texte)
+        }
+        colorer(b.btnAimees, vue == Vue.AIMEES)
+        colorer(b.btnMasquees, vue == Vue.MASQUEES)
+        b.btnMasquees.isVisible = nombreMasquees > 0
+        b.btnMasquees.text = nombreMasquees.toString()
+    }
+
+    /**
+     * Masque une vidéo (ou la remet). Rien n'est supprimé : « Annuler » dans le petit message du bas
+     * défait le geste tout de suite, et le bouton à l'œil barré, en haut, permet de revoir les vidéos masquées.
+     */
+    private fun masquer(video: Video, cacher: Boolean) {
+        masquees = if (cacher) masquees + video.id else masquees - video.id
+        afficher()
+        Snackbar.make(b.root, if (cacher) R.string.video_masquee else R.string.video_demasquee, Snackbar.LENGTH_LONG)
+            .setAction(R.string.annuler) { masquer(video, !cacher) }
+            .show()
     }
 
     /** Gaby touche une vidéo : on la note comme ouverte et on lance le lecteur. */
@@ -506,7 +574,7 @@ class MainActivity : AppCompatActivity() {
             resultat.onSuccess { liste ->
                 b.champIdee.setText("")
                 deplierIdees(false)   // la demande est faite : on rend la place aux vidéos
-                if (liste.ajoutees.isNotEmpty()) b.chipTout.isChecked = true
+                if (liste.ajoutees.isNotEmpty()) vue = Vue.TOUT   // les nouvelles idées arrivent dans la liste complète
                 recevoir(liste, remonter = liste.ajoutees.isNotEmpty())
                 liste.message?.let { dire(it) }
             }.onFailure {

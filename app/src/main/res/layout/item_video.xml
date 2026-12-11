@@ -137,6 +137,19 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_boite" />
 
+            <!-- Remettre dans la liste : seulement dans la vue des vidéos masquées -->
+            <ImageButton
+                android:id="@+id/demasquer"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/demasquer"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_oeil"
+                android:visibility="gone"
+                app:tint="@color/teal" />
+
             <ImageButton
                 android:id="@+id/pouce"
                 android:layout_width="36dp"

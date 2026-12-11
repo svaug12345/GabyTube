@@ -30,6 +30,7 @@ class VideoAdapter(
     private val auCoeur: (Video) -> Unit,   // Gaby touche le cœur
     private val auPouce: (Video) -> Unit,   // Gaby touche le pouce vers le bas
     private val auRangement: (Video) -> Unit, // Gaby touche le petit dossier
+    private val auDemasquage: (Video) -> Unit, // Gaby touche l'œil (vue des vidéos masquées)
 ) : ListAdapter<Ligne, VideoAdapter.Case>(DIFFERENCES) {
 
     /**
@@ -37,6 +38,15 @@ class VideoAdapter(
      * on cache le nom de la chaîne et le dossier, et on réduit le titre.
      * À 1 (« grandes »), un titre court ne réserve pas une deuxième ligne vide.
      */
+    /** true dans la vue « Masquées » : chaque vidéo montre l'œil qui la remet dans la liste. */
+    var vueMasquees = false
+        set(valeur) {
+            if (field != valeur) {
+                field = valeur
+                notifyDataSetChanged()
+            }
+        }
+
     var colonnes = 1
         set(valeur) {
             if (field != valeur) {
@@ -69,6 +79,8 @@ class VideoAdapter(
             coeur.contentDescription = root.context.getString(if (video.aime) R.string.ne_plus_aimer else R.string.aimer)
             coeur.setOnClickListener { auCoeur(video) }
             pouce.setOnClickListener { auPouce(video) }
+            demasquer.isVisible = vueMasquees
+            demasquer.setOnClickListener { auDemasquage(video) }
 
             // Le dossier n'existe que pour une vidéo aimée ; il est teal quand elle est rangée dans une boîte
             val compact = colonnes >= 3

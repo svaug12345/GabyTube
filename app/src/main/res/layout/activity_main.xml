@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Écran principal.
-     En haut : le logo, le bouton « Idées » (qui déplie la recherche, la surprise et les thèmes) et les filtres.
+     En haut : le logo, puis « Idées » (déplie la recherche, la surprise et les thèmes), « J'aime » et « Masquées ».
      Tout ce haut GLISSE hors de l'écran quand on descend dans la liste, et revient dès qu'on remonte un peu.
      Le reste de l'écran est pour les vidéos. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -31,59 +31,98 @@
                 android:orientation="vertical"
                 app:layout_scrollFlags="scroll|enterAlways|snap">
 
-                <!-- Le logo, le bouton Idées et le bouton à propos -->
+                <!-- La bande du haut : le logo (on le touche pour « à propos » et les mises à jour),
+                     puis au même niveau Idées, J'aime, et Masquées quand il y a des vidéos masquées -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
+                    android:layout_height="58dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="4dp">
+                    android:paddingStart="12dp"
+                    android:paddingEnd="10dp">
 
-                    <ImageView
-                        android:layout_width="30dp"
-                        android:layout_height="30dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/logo_gabytube" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:text="@string/logo_gaby"
-                        android:textColor="@color/encre"
-                        android:textSize="21sp"
-                        android:textStyle="bold" />
-
-                    <TextView
+                    <LinearLayout
+                        android:id="@+id/btnInfo"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="match_parent"
                         android:layout_weight="1"
-                        android:text="@string/logo_tube"
-                        android:textColor="@color/teal"
-                        android:textSize="21sp"
-                        android:textStyle="bold" />
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:contentDescription="@string/a_propos_bouton"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/logo_gabytube" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:text="@string/logo_gaby"
+                            android:textColor="@color/encre"
+                            android:textSize="22sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/logo_tube"
+                            android:textColor="@color/teal"
+                            android:textSize="22sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
 
                     <!-- Déplie (ou replie) la zone de recherche d'idées -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnOuvrirIdees"
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="40dp"
+                        android:layout_height="42dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:paddingHorizontal="14dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="12dp"
                         android:text="@string/idees"
-                        app:icon="@drawable/ic_etincelles" />
+                        app:icon="@drawable/ic_etincelles"
+                        app:iconPadding="4dp" />
 
-                    <ImageButton
-                        android:id="@+id/btnInfo"
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/a_propos_bouton"
-                        android:src="@drawable/ic_info"
-                        app:tint="?attr/colorOnSurfaceVariant" />
+                    <!-- Affiche seulement les vidéos aimées (un second appui revient à toute la liste) -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAimees"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="42dp"
+                        android:layout_marginStart="6dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="12dp"
+                        android:text="@string/filtre_aimees"
+                        app:icon="@drawable/ic_coeur_plein"
+                        app:iconPadding="4dp" />
+
+                    <!-- Les vidéos masquées d'un glissement de doigt ; le texte est leur nombre. Caché s'il n'y en a aucune. -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnMasquees"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="42dp"
+                        android:layout_marginStart="6dp"
+                        android:contentDescription="@string/masquees"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="10dp"
+                        android:visibility="gone"
+                        app:icon="@drawable/ic_oeil_barre"
+                        app:iconPadding="4dp" />
                 </LinearLayout>
 
                 <!-- La zone de recherche d'idées : repliée au départ, le bouton « Idées » du haut la déplie -->
@@ -198,51 +237,6 @@
                     android:textColor="?attr/colorOnPrimaryContainer"
                     android:textStyle="bold"
                     android:visibility="gone" />
-
-                <!-- Filtres : Tout / Vidéos / Shorts / J'aime (un seul choix à la fois) -->
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/filtres"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingHorizontal="12dp"
-                    android:paddingBottom="4dp"
-                    app:selectionRequired="true"
-                    app:singleLine="true"
-                    app:singleSelection="true">
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipTout"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:text="@string/filtre_tout"
-                    app:ensureMinTouchTargetSize="false" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipVideos"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/filtre_videos"
-                    app:ensureMinTouchTargetSize="false" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipShorts"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/filtre_shorts"
-                    app:ensureMinTouchTargetSize="false" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipAimees"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/filtre_aimees"
-                    app:ensureMinTouchTargetSize="false" />
-                </com.google.android.material.chip.ChipGroup>
 
                 <!-- Les boîtes de la rubrique J'aime (visibles seulement dans cette rubrique) ; les puces sont créées par le code -->
                 <HorizontalScrollView

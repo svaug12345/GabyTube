@@ -5,9 +5,12 @@
 
     <!-- Écran principal -->
     <string name="a_propos_bouton">À propos et mises à jour</string>
-    <string name="filtre_tout">Tout</string>
-    <string name="filtre_videos">Vidéos</string>
-    <string name="filtre_shorts">Shorts</string>
+    <string name="masquees">Vidéos masquées</string>
+    <string name="demasquer">Remettre dans ma liste</string>
+    <string name="video_masquee">Vidéo masquée</string>
+    <string name="video_demasquee">Vidéo remise dans ta liste</string>
+    <string name="annuler">Annuler</string>
+    <string name="tout_masque">Toutes tes vidéos sont masquées. Touche l\'œil barré, en haut, pour les revoir.</string>
     <string name="filtre_aimees">J\'aime</string>
     <string name="logo_gaby">Gaby</string>
     <string name="logo_tube">Tube</string>
@@ -36,7 +39,6 @@
     <string name="boite_vide">Rien dans cette boîte. Touche le petit dossier d\'une vidéo aimée pour la ranger ici.</string>
     <string name="aimees_vide">Touche le cœur d\'une vidéo pour la retrouver ici.</string>
     <string name="liste_vide">Pas encore de vidéos.\nÉcris en bas ce que tu as envie de fabriquer !</string>
-    <string name="filtre_vide">Rien dans cette catégorie pour l\'instant.</string>
     <string name="nouveau">Nouveau</string>
     <string name="short_badge">Short</string>
 

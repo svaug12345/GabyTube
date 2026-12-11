@@ -49,6 +49,8 @@ ou une boîte qu'elle crée) ; les boîtes apparaissent en haut de la rubrique.
 - Le bouton « Thèmes » ouvre la liste des thèmes, repliés (`app/.../Themes.kt`) ; toucher un thème montre ses sous-thèmes,
   en toucher un lance une demande. « + d'idées » demande à une IA (Workers AI de Cloudflare, incluse dans le compte)
   d'inventer de nouveaux sous-thèmes ; ils sont listés dans la page parents → Réglages, où on peut les supprimer.
+- Glisser une vidéo sur le côté la masque (sur ce téléphone seulement, rien n'est supprimé) ; le bouton à l'œil barré,
+  en haut, montre les vidéos masquées, où l'œil les remet dans la liste.
 - Les vidéos s'affichent en grand, une par ligne. Le bouton « Idées », en haut, déplie la recherche
   (« J'ai envie de fabriquer… », « Surprends-moi », « Thèmes ») ; elle se replie après une demande.
 - « J'aime parents » : une vidéo ajoutée par son lien dans la page parents, ou marquée « ♥ Recommander », apparaît
