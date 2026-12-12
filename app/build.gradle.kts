@@ -13,8 +13,8 @@ android {
         targetSdk = 36
         // ⚠️ À augmenter à CHAQUE mise à jour (versionCode +1, versionName au choix).
         // C'est versionName que l'appli compare avec la dernière version publiée sur GitHub.
-        versionCode = 10
-        versionName = "0.7.1"
+        versionCode = 11
+        versionName = "0.7.2"
 
         // Adresse du serveur, lue dans le code avec BuildConfig.SERVEUR.
         // Les essais automatiques (dossier essai/) la remplacent par un serveur local :
