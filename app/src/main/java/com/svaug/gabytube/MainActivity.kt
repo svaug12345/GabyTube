@@ -1,8 +1,14 @@
 package com.svaug.gabytube
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.method.LinkMovementMethod
+import android.text.style.ClickableSpan
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -645,9 +651,20 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ à propos et mises à jour
 
     private fun aPropos() {
-        MaterialAlertDialogBuilder(this)
+        // Le texte de la fenêtre : la version, puis un lien vers la page parents.
+        // SpannableStringBuilder = un texte dont on peut « décorer » un morceau (ici le rendre cliquable).
+        val texte = SpannableStringBuilder(getString(R.string.a_propos, BuildConfig.VERSION_NAME))
+        texte.append("\n\n")
+        val debutLien = texte.length
+        texte.append(getString(R.string.lien_page_parents))
+        // ClickableSpan : ce morceau de texte réagit au toucher, souligné comme un lien.
+        texte.setSpan(object : ClickableSpan() {
+            override fun onClick(vue: View) = ouvrirPageParents()
+        }, debutLien, texte.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+
+        val dialogue = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.app_name)
-            .setMessage(getString(R.string.a_propos, BuildConfig.VERSION_NAME))
+            .setMessage(texte)
             .setPositiveButton(R.string.fermer, null)
             .setNeutralButton(R.string.verifier_maj) { _, _ -> verifierMaj(silencieux = false) }
             .setNegativeButton(R.string.changer_code) { _, _ ->
@@ -655,6 +672,23 @@ class MainActivity : AppCompatActivity() {
                 demanderCode()
             }
             .show()
+        // Sans cette ligne, Android affiche le lien mais ne réagit pas au toucher :
+        // LinkMovementMethod transmet les touchers du texte au ClickableSpan.
+        dialogue.findViewById<TextView>(android.R.id.message)?.movementMethod = LinkMovementMethod.getInstance()
+    }
+
+    /**
+     * Ouvre la page parents (BuildConfig.SERVEUR + "/admin") dans le navigateur du téléphone.
+     * Elle reste protégée par le code parents : le lien seul ne donne accès à rien.
+     */
+    private fun ouvrirPageParents() {
+        val adresse = Uri.parse(BuildConfig.SERVEUR + "/admin")
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, adresse))
+        } catch (e: ActivityNotFoundException) {
+            // Aucun navigateur sur le téléphone : on le dit au lieu de planter.
+            dire(getString(R.string.pas_de_navigateur))
+        }
     }
 
     /**

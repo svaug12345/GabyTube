@@ -71,6 +71,8 @@
 
     <!-- À propos et mises à jour -->
     <string name="a_propos">Version %1$s\n\nTes vidéos de bricolage, rien que pour toi.</string>
+    <string name="lien_page_parents">Page parents</string>
+    <string name="pas_de_navigateur">Aucun navigateur trouvé sur ce téléphone.</string>
     <string name="fermer">Fermer</string>
     <string name="changer_code">Changer le code</string>
     <string name="verifier_maj">Mises à jour</string>
