@@ -62,6 +62,14 @@ La vidéo est jouée par le lecteur officiel de YouTube, mais une vue transparen
 le logo YouTube, le titre cliquable et les vidéos suggérées sont inatteignables. Les boutons (lecture, pause, ±10 s, curseur)
 sont ceux de l'appli. À la fin, l'affiche de la vidéo recouvre les suggestions.
 
+## Technologies
+
+| Partie | Techno |
+|---|---|
+| Appli Android (`app/`) | Kotlin, vues Android classiques (RecyclerView, ConstraintLayout), lecteur YouTube officiel intégré ; Android 8 minimum |
+| Serveur (`serveur/`) | JavaScript sur Cloudflare Workers, base de données D1, Workers AI pour inventer des idées, API YouTube Data v3 |
+| Automatisation | GitHub Actions : compilation et publication de l'APK (`build.yml`), mise en ligne du serveur (`serveur.yml`), essai sur émulateur (`essai.yml`) |
+
 ## Installer l'appli
 
 1. Sur le téléphone, ouvrir la [dernière release](https://github.com/svaug12345/GabyTube/releases/latest) et télécharger `GabyTube-vX.Y.Z.apk`.
